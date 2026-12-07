@@ -1399,6 +1399,15 @@
             { accentText: 'text-amber-700', badgeCls: 'bg-amber-100 text-amber-800', showMeta: false }
           ) : ''}
 
+          ${dueIntervalTasks.length > 0 ? renderCollapsibleBucket(
+            'due_today',
+            'Due Today & Maintenance',
+            'Laundry, cleaning, and scheduled upkeep',
+            dueIntervalTasks,
+            todayKey,
+            { accentText: 'text-indigo-700', badgeCls: 'bg-indigo-100 text-indigo-800', showMeta: true }
+          ) : ''}
+
           ${renderCollapsibleBucket(
             'morning',
             'Morning / Afternoon',
@@ -1416,15 +1425,6 @@
             todayKey,
             { showMeta: false }
           )}
-
-          ${dueIntervalTasks.length > 0 ? renderCollapsibleBucket(
-            'due_today',
-            'Due Today & Maintenance',
-            'Laundry, cleaning, and scheduled upkeep',
-            dueIntervalTasks,
-            todayKey,
-            { showMeta: true }
-          ) : ''}
         </div>
       `;
     }
@@ -1596,127 +1596,32 @@
             </div>
           ` : ''}
 
-          <div class="space-y-2">
-            <h3 class="text-[11px] font-bold uppercase tracking-wider text-gray-500 px-1">Daily & Weekly Rhythm</h3>
-            ${routineItems.length === 0
-              ? `<div class="bg-white rounded-2xl p-4 border border-dashed border-gray-200 text-center text-xs text-gray-400">No routines scheduled</div>`
-              : routineItems.map(task => `
-                <div class="bg-white rounded-2xl px-3.5 py-3 border border-gray-200/80 flex items-center justify-between gap-2">
+          ${intervalItems.length > 0 ? `
+            <div class="space-y-2">
+              <h3 class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 px-1">Scheduled For This Day</h3>
+              ${intervalItems.map(task => `
+                <div class="bg-white rounded-2xl px-3.5 py-3 border border-indigo-200/80 flex items-center justify-between gap-2">
                   <div>
-                    <div class="text-xs font-semibold text-gray-800">${escapeHtml(task.name)}</div>
-                    <div class="text-[11px] text-gray-400 mt-0.5">${task.timeBucket === 'evening' ? 'Evening Reset' : 'Morning / Afternoon'}${task.scheduleType === 'weekly' ? ' · Weekly Anchor' : ''}</div>
-                  </div>
-                  ${task.includeInHosting ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700">Hosting</span>` : ''}
-                </div>
-              `).join('')
-            }
-          </div>
-        </div>
-      `;
-    }
-
-    function renderLaterTasksSection(tasks, todayKey) {
-      return `
-        <div class="space-y-2.5">
-          <div class="px-1">
-            <h2 class="text-sm font-bold text-gray-900">Beyond This Week (7+ Days Out)</h2>
-            <p class="text-[11px] text-gray-500 mt-0.5">Deep cleans, seasonal maintenance, and multi-week intervals</p>
-          </div>
-          ${tasks.length === 0
-            ? `<div class="bg-white rounded-2xl p-6 border border-dashed border-gray-200 text-center text-xs text-gray-400">No tasks scheduled beyond 7 days</div>`
-            : tasks.map(task => {
-              const daysAway = diffDaysBetweenKeys(todayKey, task.dueDate);
-              return `
-                <div class="bg-white rounded-2xl p-3.5 border border-gray-200/90 flex items-center justify-between gap-3">
-                  <div class="min-w-0 flex-1">
-                    <div class="text-sm font-semibold text-gray-900">${escapeHtml(task.name)}</div>
-                    <div class="flex items-center gap-1.5 flex-wrap mt-1">
+                    <div class="text-xs font-semibold text-gray-900">${escapeHtml(task.name)}</div>
+                    <div class="flex items-center gap-1.5 mt-1">
                       ${getCategoryBadge(task)}
-                      <span class="text-[11px] font-medium text-gray-500">In ${daysAway}d (${task.dueDate})</span>
                       <span class="text-[11px] text-gray-400">· ${getLastDoneText(task, todayKey)}</span>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onclick="completeTaskEarly('${task.id}')"
-                    class="px-3 py-2 rounded-xl bg-gray-100 text-gray-700 text-xs font-semibold hover:bg-gray-200 shrink-0"
-                  >
-                    Done Early
-                  </button>
+                  ${dayObj.offset > 0 ? `
+                    <button
+                      type="button"
+                      onclick="completeTaskEarly('${task.id}')"
+                      class="px-2.5 py-1.5 rounded-xl bg-gray-100 text-gray-700 text-[11px] font-semibold hover:bg-gray-200 shrink-0"
+                    >
+                      Done Early
+                    </button>
+                  ` : ''}
                 </div>
-              `;
-            }).join('')
-          }
-        </div>
-      `;
-    }
+              `).join('')}
+            </div>
+          ` : ''}
 
-    /**
-     * =========================================================================
-     * TAB 3: TASK LIBRARY, ACCOUNT, SYNC & BACKUP
-     * =========================================================================
-     */
-    function setLibraryFilter(filterKey) {
-      appState.libraryFilter = filterKey;
-      saveState();
-    }
-
-    function simulateNextDay() {
-      appState.simulatedDayOffset = (appState.simulatedDayOffset || 0) + 1;
-      showToast(`Simulated +1 day (${toDateKey(getVirtualNow())})`);
-      saveState();
-    }
-
-    function resetSimulatedDay() {
-      appState.simulatedDayOffset = 0;
-      showToast('Returned to real current date');
-      saveState();
-    }
-
-    function renderLibraryView() {
-      const todayKey = toDateKey(getVirtualNow());
-      const pausedCount = appState.tasks.filter(t => t.paused).length;
-      const filters = [
-        { key: 'all', label: 'All' },
-        { key: 'routine', label: 'Routines' },
-        { key: 'hosting', label: 'Hosting' },
-        { key: 'routine_clean', label: 'Cleaning' },
-        { key: 'laundry', label: 'Laundry' },
-        { key: 'special', label: 'Deep Clean' },
-        { key: 'maintenance', label: 'Maintenance' },
-        { key: 'errands', label: 'Errands' },
-        { key: 'yard', label: 'Yard' },
-        { key: 'paused', label: `Paused (${pausedCount})` }
-      ];
-
-      const filtered = appState.tasks.filter(t => {
-        if (appState.libraryFilter === 'paused') return !!t.paused;
-        if (appState.libraryFilter === 'all') return true;
-        if (appState.libraryFilter === 'hosting') return t.category === 'hosting' || t.includeInHosting;
-        return t.category === appState.libraryFilter;
-      });
-
-      return `
-        <div class="space-y-4">
-          <!-- Category Filter Chips -->
-          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-            ${filters.map(f => {
-              const active = appState.libraryFilter === f.key;
-              return `
-                <button
-                  type="button"
-                  onclick="setLibraryFilter('${f.key}')"
-                  class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${
-                    active
-                      ? 'bg-gray-900 text-white border-gray-900'
-                      : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
-                  }"
-                >${f.label}</button>
-              `;
-            }).join('')}
-          </div>
-
-          <!-- Task List -->
           <div class="space-y-2">
             ${filtered.length === 0
               ? `<div class="bg-white rounded-2xl p-6 border border-dashed border-gray-200 text-center text-xs text-gray-400">No tasks in this category yet. Tap + to add one.</div>`
