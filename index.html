@@ -814,6 +814,119 @@
       const b = toKey.split('-').map(Number);
       const dtA = new Date(a[0], a[1] - 1, a[2], 12, 0, 0);
       const dtB = new Date(b[0], b[1] - 1, b[2], 12, 0, 0);
+      return Math.round((dtB - dtA) / (1000 * 60 * 60 * 24));
+    }
+
+    function isIntervalCategory(cat) {
+      return ['routine_clean', 'laundry', 'special', 'maintenance', 'errands', 'yard'].includes(cat);
+    }
+
+    function isRoutineScheduledForDate(task, dateObj) {
+      if (task.scheduleType === 'weekly') {
+        const days = Array.isArray(task.daysOfWeek) ? task.daysOfWeek : [];
+        return days.includes(dateObj.getDay());
+      }
+      return true;
+    }
+
+    function isWeeklyAlreadyDoneThisCycle(task, todayKey) {
+      if (task.scheduleType !== 'weekly' || !task.lastCompletedDate) return false;
+      if (task.lastCompletedDate === todayKey) return false;
+      const diff = diffDaysBetweenKeys(task.lastCompletedDate, todayKey);
+      return diff > 0 && diff < 6;
+    }
+
+    function isTaskCompletedToday(task, todayKey) {
+      if (task.category === 'hosting') {
+        return !!(appState.hostingSessionId && task.hostingSessionCompleted === appState.hostingSessionId);
+      }
+      return task.lastCompletedDate === todayKey;
+    }
+
+    function getCategoryBadge(task) {
+      const map = {
+        routine: { label: 'Routine', cls: 'bg-gray-100 text-gray-600' },
+        hosting: { label: 'Hosting', cls: 'bg-amber-100 text-amber-800' },
+        routine_clean: { label: 'Cleaning', cls: 'bg-emerald-50 text-emerald-700' },
+        laundry: { label: task.laundrySub ? `Laundry · ${escapeHtml(task.laundrySub)}` : 'Laundry', cls: 'bg-sky-50 text-sky-700' },
+        special: { label: 'Deep Clean', cls: 'bg-purple-50 text-purple-700' },
+        maintenance: { label: 'Maintenance', cls: 'bg-orange-50 text-orange-700' },
+        errands: { label: 'Errands', cls: 'bg-rose-50 text-rose-700' },
+        yard: { label: 'Yard', cls: 'bg-lime-50 text-lime-700' }
+      };
+      const meta = map[task.category] || { label: 'Task', cls: 'bg-gray-100 text-gray-600' };
+      return `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md ${meta.cls}">${meta.label}</span>`;
+    }
+
+    function getIntervalStatusBadge(task, todayKey, doneToday) {
+      if (doneToday) {
+        return `<span class="text-[11px] font-medium text-emerald-600">Next in ${task.intervalDays || 7}d</span>`;
+      }
+      const diff = diffDaysBetweenKeys(todayKey, task.dueDate);
+      if (diff < 0) {
+        return `<span class="text-[11px] font-semibold text-red-600">Overdue ${Math.abs(diff)}d</span>`;
+      }
+      if (diff === 0) {
+        return `<span class="text-[11px] font-semibold text-amber-700">Due today</span>`;
+      }
+      return `<span class="text-[11px] text-gray-500">In ${diff}d</span>`;
+    }
+
+    function getLastDoneText(task, todayKey) {
+      if (!task.lastCompletedDate) return 'Never done';
+      const diff = diffDaysBetweenKeys(task.lastCompletedDate, todayKey);
+      const who = task.completedBy ? ` (${escapeHtml(task.completedBy)})` : '';
+      if (diff <= 0) return `Last: Today${who}`;
+      if (diff === 1) return `Last: Yesterday${who}`;
+      return `Last: ${diff}d ago${who}`;
+    }
+
+    function getUserDisplayName() {
+      if (appState.userName && appState.userName.trim()) {
+        return appState.userName.trim();
+      }
+      if (appState.signedInEmail) {
+        const prefix = appState.signedInEmail.split('@')[0].replace(/[._-]+/g, ' ').trim();
+        if (prefix) return prefix.charAt(0).toUpperCase() + prefix.slice(1, 14);
+      }
+      return 'User';
+    }
+
+    function promptRenameActiveUser(e) {
+      if (e) e.stopPropagation();
+      const currentName = getUserDisplayName();
+      const next = window.prompt('Enter your display name for this device:', currentName);
+      if (next && next.trim()) {
+        appState.userName = next.trim().slice(0, 18);
+        showToast(`Display name updated to ${appState.userName}`);
+        saveState();
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      const msgEl = document.getElementById('toastMsg');
+      if (!el || !msgEl) return;
+      msgEl.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
     function isDateScheduledForHosting(dateObj, dateKey) {
       const sched = appState.hostingSchedule || { daysOfWeek: [], dates: [] };
       const dow = dateObj.getDay();
@@ -933,21 +1046,6 @@
           `;
         }).join('');
       }
-    }
-
-    function toggleHostingMode() {
-      appState.hostingMode = !appState.hostingMode;
-      const actorName = getUserDisplayName();
-      const actorId = appState.signedInEmail || actorName;
-      if (appState.hostingMode) {
-        appState.hostingSessionId = 'host_' + Date.now();
-        appState.recentActivity = { text: `${actorName} turned Hosting Mode ON`, byId: actorId, at: Date.now() };
-        showToast('Hosting Mode ON — Prep checklist active');
-      } else {
-        appState.hostingSessionId = null;
-        showToast('Hosting Mode OFF');
-      }
-      saveState();
     }
 
     function toggleTaskComplete(taskId) {
