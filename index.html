@@ -65,6 +65,27 @@
         <p class="text-xs text-gray-500">Sign in to sync your household schedule</p>
       </div>
 
+      <button
+        type="button"
+        id="googleSignInBtn"
+        onclick="handleGoogleLogin()"
+        class="w-full py-3 px-4 rounded-xl bg-white border border-gray-300 text-gray-800 text-xs font-semibold hover:bg-gray-50 active:scale-[0.99] transition-all shadow-2xs flex items-center justify-center gap-2.5"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+        </svg>
+        <span>Continue with Google</span>
+      </button>
+
+      <div class="relative flex py-0.5 items-center">
+        <div class="grow border-t border-gray-200"></div>
+        <span class="shrink mx-3 text-[11px] font-medium text-gray-400">or email</span>
+        <div class="grow border-t border-gray-200"></div>
+      </div>
+
       <form id="loginForm" onsubmit="handleEmailLogin(event)" class="space-y-3.5">
         <div>
           <label class="block text-xs font-semibold text-gray-700 mb-1">Email</label>
@@ -2044,6 +2065,8 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
       getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
       signInWithEmailAndPassword,
       signOut,
       onAuthStateChanged
@@ -2057,6 +2080,24 @@
 
     let authInstance = null;
     let unsubscribeSnapshot = null;
+
+    window.handleGoogleLogin = async function () {
+      if (!authInstance) return;
+      const errEl = document.getElementById('loginErrorMsg');
+      const btn = document.getElementById('googleSignInBtn');
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(authInstance, provider);
+      } catch (err) {
+        errEl.textContent = err.message || 'Google sign-in failed. Check Authorized Domains in Firebase.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+      }
+    };
 
     window.handleEmailLogin = async function (e) {
       e.preventDefault();
@@ -2128,13 +2169,14 @@
           authGate.classList.add('hidden');
           if (window.appState) {
             window.appState.signedInEmail = user.email || null;
-            // Automatically derive a clean default display label from the logged-in email prefix if not customized yet
-            if (user.email) {
-              const rawPrefix = user.email.split('@')[0].replace(/[._-]+/g, ' ').trim();
-              const formattedPrefix = rawPrefix.charAt(0).toUpperCase() + rawPrefix.slice(1, 14);
+            // Use Google profile first name if available, otherwise fall back to email prefix
+            const googleFirstName = user.displayName ? user.displayName.trim().split(/\s+/)[0] : '';
+            const rawPrefix = user.email ? user.email.split('@')[0].replace(/[._-]+/g, ' ').trim() : '';
+            const derivedName = googleFirstName || (rawPrefix ? rawPrefix.charAt(0).toUpperCase() + rawPrefix.slice(1, 14) : '');
+            if (derivedName) {
               window.appState.customDisplayNames = window.appState.customDisplayNames || {};
               if (!window.appState.customDisplayNames[window.appState.activeUser]) {
-                window.appState.customDisplayNames[window.appState.activeUser] = formattedPrefix;
+                window.appState.customDisplayNames[window.appState.activeUser] = derivedName;
               }
             }
           }
