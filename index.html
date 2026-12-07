@@ -214,10 +214,10 @@
           <div
             id="userSwitchBtn"
             title="Signed-in user"
-            class="flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border min-h-[38px]"
+            class="flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border min-h-[38px] bg-indigo-50 border-indigo-200 text-indigo-800"
           >
-            <span id="userAvatar" class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold text-white">A</span>
-            <span id="userNameLabel">Partner A</span>
+            <span id="userAvatar" class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold text-white bg-indigo-600">U</span>
+            <span id="userNameLabel">User</span>
           </div>
 
           <button
@@ -430,8 +430,6 @@
               <button type="button" onclick="setLaundrySub('Kids')" class="laundry-chip px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-medium hover:border-gray-400">Kids</button>
               <button type="button" onclick="setLaundrySub('Bedding')" class="laundry-chip px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-medium hover:border-gray-400">Bedding</button>
               <button type="button" onclick="setLaundrySub('Towels')" class="laundry-chip px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-medium hover:border-gray-400">Towels</button>
-              <button type="button" onclick="setLaundrySub('Partner A')" class="laundry-chip px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-medium hover:border-gray-400">Partner A</button>
-              <button type="button" onclick="setLaundrySub('Partner B')" class="laundry-chip px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-medium hover:border-gray-400">Partner B</button>
             </div>
             <input
               type="text"
@@ -502,31 +500,6 @@
             placeholder="e.g., 20x25x1 MERV 11 filter, use gentle cycle..."
             class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-xs focus:outline-none focus:ring-2 focus:ring-gray-900"
           />
-        </div>
-
-        <!-- Default Claim -->
-        <div>
-          <label class="block text-xs font-semibold text-gray-700 mb-1.5">Default Assignment</label>
-          <div class="grid grid-cols-3 gap-2">
-            <label class="cursor-pointer">
-              <input type="radio" name="defaultClaim" value="" checked class="peer sr-only" />
-              <div class="text-center py-2 px-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 peer-checked:border-gray-900 peer-checked:bg-gray-900 peer-checked:text-white">
-                Shared Pool
-              </div>
-            </label>
-            <label class="cursor-pointer">
-              <input type="radio" name="defaultClaim" value="Partner A" class="peer sr-only" />
-              <div class="text-center py-2 px-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 peer-checked:border-indigo-600 peer-checked:bg-indigo-600 peer-checked:text-white">
-                Partner A
-              </div>
-            </label>
-            <label class="cursor-pointer">
-              <input type="radio" name="defaultClaim" value="Partner B" class="peer sr-only" />
-              <div class="text-center py-2 px-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 peer-checked:border-teal-600 peer-checked:bg-teal-600 peer-checked:text-white">
-                Partner B
-              </div>
-            </label>
-          </div>
         </div>
 
         <div class="pt-2 flex items-center gap-2">
@@ -605,9 +578,8 @@
     const BASELINE_TASKS = [];
 
     const DEFAULT_STATE = {
-      activeUser: 'Partner A',
+      userName: 'User',
       signedInEmail: null,
-      customDisplayNames: {},
       hostingMode: false,
       hostingSessionId: null,
       simulatedDayOffset: 0,
@@ -651,7 +623,7 @@
         if (result === 'granted') {
           showToast('Pixel notifications enabled!');
           new Notification('HomeRhythm Alerts Ready', {
-            body: `You will now get alerts when ${appState.activeUser === 'Partner A' ? 'Partner B' : 'Partner A'} claims tasks or toggles Hosting Mode.`
+            body: 'You will now get alerts when someone claims a task, completes a chore, or toggles Hosting Mode.'
           });
         } else {
           showToast('Permission not granted');
@@ -669,7 +641,7 @@
       }
       if (Notification.permission === 'granted') {
         new Notification('HomeRhythm · Test Alert', {
-          body: 'Partner B claimed "Sweep Floors" · Hosting Mode ON'
+          body: 'Claimed "Sweep Floors" · Hosting Mode ON'
         });
         showToast('Sent test notification');
       } else {
@@ -682,7 +654,8 @@
       if (activity.at <= lastNotifiedActivityAt) return;
       lastNotifiedActivityAt = activity.at;
 
-      if (activity.by && activity.by === appState.activeUser) return;
+      const currentActorId = appState.signedInEmail || appState.userName;
+      if (activity.byId && activity.byId === currentActorId) return;
 
       if ('Notification' in window && Notification.permission === 'granted') {
         try {
@@ -849,7 +822,7 @@
     function getLastDoneText(task, todayKey) {
       if (!task.lastCompletedDate) return 'Never logged';
       const daysAgo = diffDaysBetweenKeys(task.lastCompletedDate, todayKey);
-      const who = task.completedBy === 'Partner A' ? ' (A)' : (task.completedBy === 'Partner B' ? ' (B)' : (task.completedBy ? ` (${task.completedBy[0]})` : ''));
+      const who = task.completedBy ? ` (${task.completedBy})` : '';
       if (daysAgo === 0) return `Last: Today${who}`;
       if (daysAgo === 1) return `Last: Yesterday${who}`;
       if (daysAgo > 1 && daysAgo <= 14) return `Last: ${daysAgo}d ago${who}`;
@@ -864,47 +837,98 @@
      * USER ACTIONS: COMPLETE, CLAIM, SNOOZE, HOSTING, PAUSE, NAVIGATION
      * =========================================================================
      */
-    function getUserDisplayName(roleKey) {
-      if (appState.customDisplayNames && appState.customDisplayNames[roleKey]) {
-        return appState.customDisplayNames[roleKey];
-      }
-      return roleKey || 'Partner A';
-    }
-
-    function setActiveUserRole(roleKey) {
-      appState.activeUser = roleKey;
-      showToast(`This device set to ${getUserDisplayName(roleKey)}`);
-      saveState();
-    }
-
-    function toggleActiveUser() {
-      appState.activeUser = appState.activeUser === 'Partner A' ? 'Partner B' : 'Partner A';
-      showToast(`Switched to ${getUserDisplayName(appState.activeUser)}`);
-      saveState();
+    function getUserDisplayName() {
+      return (appState.userName && appState.userName.trim()) ? appState.userName.trim() : 'User';
     }
 
     function promptRenameActiveUser(e) {
       if (e) e.stopPropagation();
-      const currentName = getUserDisplayName(appState.activeUser);
-      const nextName = window.prompt(`Display name for ${appState.activeUser} (saved locally on this device):`, currentName);
+      const currentName = getUserDisplayName();
+      const nextName = window.prompt('Your display name (saved locally on this phone):', currentName);
       if (nextName && nextName.trim()) {
-        appState.customDisplayNames = appState.customDisplayNames || {};
-        appState.customDisplayNames[appState.activeUser] = nextName.trim();
-        showToast(`Updated display name to ${nextName.trim()}`);
+        appState.userName = nextName.trim();
+        showToast(`Updated display name to ${appState.userName}`);
         saveState();
       }
     }
 
     function toggleHostingMode() {
       appState.hostingMode = !appState.hostingMode;
-      const actorName = getUserDisplayName(appState.activeUser);
+      const actorName = getUserDisplayName();
+      const actorId = appState.signedInEmail || actorName;
       if (appState.hostingMode) {
         appState.hostingSessionId = 'host_' + Date.now();
-        appState.recentActivity = { text: `${actorName} turned Hosting Mode ON`, by: appState.activeUser, at: Date.now() };
+        appState.recentActivity = { text: `${actorName} turned Hosting Mode ON`, byId: actorId, at: Date.now() };
         showToast('Hosting Mode ON — Prep checklist active');
       } else {
         appState.hostingSessionId = null;
         showToast('Hosting Mode OFF');
+      }
+      saveState();
+    }
+
+    function toggleTaskComplete(taskId) {
+      const task = appState.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      const todayKey = toDateKey(getVirtualNow());
+      const actorName = getUserDisplayName();
+      const actorId = appState.signedInEmail || actorName;
+
+      if (task.category === 'hosting') {
+        const isDone = appState.hostingSessionId && task.hostingSessionCompleted === appState.hostingSessionId;
+        task.hostingSessionCompleted = isDone ? null : appState.hostingSessionId;
+        task.completedBy = isDone ? null : actorName;
+        if (!isDone) {
+          task.lastCompletedDate = todayKey;
+          appState.recentActivity = { text: `${actorName} completed "${task.name}"`, byId: actorId, at: Date.now() };
+        }
+        saveState();
+        return;
+      }
+
+      const wasDoneToday = task.lastCompletedDate === todayKey;
+
+      if (wasDoneToday) {
+        task.lastCompletedDate = task.prevCompletedDate || null;
+        task.completedBy = null;
+        if (isIntervalCategory(task.category) && task.prevDueDate) {
+          task.dueDate = task.prevDueDate;
+        }
+        showToast('Marked incomplete');
+      } else {
+        task.prevCompletedDate = task.lastCompletedDate || null;
+        task.lastCompletedDate = todayKey;
+        task.completedBy = actorName;
+        task.claimedBy = null;
+        appState.recentActivity = { text: `${actorName} completed "${task.name}"`, byId: actorId, at: Date.now() };
+
+        if (isIntervalCategory(task.category)) {
+          task.prevDueDate = task.dueDate;
+          task.dueDate = addDaysToKey(todayKey, Number(task.intervalDays) || 7);
+        }
+        showToast(`Done by ${actorName}`);
+      }
+      saveState();
+    }
+
+    function cycleClaim(taskId, e) {
+      if (e) e.stopPropagation();
+      const task = appState.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      const actorName = getUserDisplayName();
+      const actorId = appState.signedInEmail || actorName;
+
+      if (!task.claimedBy) {
+        task.claimedBy = actorName;
+        appState.recentActivity = { text: `${actorName} claimed "${task.name}"`, byId: actorId, at: Date.now() };
+        showToast(`${actorName} claimed "${task.name}"`);
+      } else if (task.claimedBy === actorName) {
+        task.claimedBy = null;
+        showToast('Returned to shared pool');
+      } else {
+        task.claimedBy = actorName;
+        appState.recentActivity = { text: `${actorName} took over "${task.name}"`, byId: actorId, at: Date.now() };
+        showToast(`${actorName} claimed "${task.name}"`);
       }
       saveState();
     }
@@ -1017,18 +1041,17 @@
      */
     function renderClaimButton(task, doneToday) {
       if (doneToday) {
-        const doneLabel = task.completedBy ? getUserDisplayName(task.completedBy)[0].toUpperCase() : '';
         return task.completedBy
-          ? `<span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg">✓ ${doneLabel}</span>`
+          ? `<span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg">✓ ${escapeHtml(task.completedBy)}</span>`
           : '';
       }
-      if (task.claimedBy === 'Partner A') {
-        const labelA = getUserDisplayName('Partner A')[0].toUpperCase();
-        return `<button type="button" onclick="cycleClaim('${task.id}', event)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-100 text-indigo-700 border border-indigo-200 hover:bg-indigo-200 transition-colors">${labelA}</button>`;
-      }
-      if (task.claimedBy === 'Partner B') {
-        const labelB = getUserDisplayName('Partner B')[0].toUpperCase();
-        return `<button type="button" onclick="cycleClaim('${task.id}', event)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-teal-100 text-teal-700 border border-teal-200 hover:bg-teal-200 transition-colors">${labelB}</button>`;
+      if (task.claimedBy) {
+        const isMine = task.claimedBy === getUserDisplayName();
+        return `<button type="button" onclick="cycleClaim('${task.id}', event)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${
+          isMine
+            ? 'bg-indigo-100 text-indigo-700 border border-indigo-200 hover:bg-indigo-200'
+            : 'bg-teal-100 text-teal-700 border border-teal-200 hover:bg-teal-200'
+        } transition-colors">${escapeHtml(task.claimedBy)}</button>`;
       }
       return `<button type="button" onclick="cycleClaim('${task.id}', event)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-gray-100 text-gray-500 hover:bg-gray-200 transition-colors">Claim</button>`;
     }
@@ -1254,14 +1277,16 @@
       const task = appState.tasks.find(t => t.id === taskId);
       if (!task || !isIntervalCategory(task.category)) return;
       const todayKey = toDateKey(getVirtualNow());
+      const actorName = getUserDisplayName();
+      const actorId = appState.signedInEmail || actorName;
       task.prevCompletedDate = task.lastCompletedDate || null;
       task.prevDueDate = task.dueDate;
       task.lastCompletedDate = todayKey;
-      task.completedBy = appState.activeUser;
+      task.completedBy = actorName;
       task.claimedBy = null;
       task.dueDate = addDaysToKey(todayKey, Number(task.intervalDays) || 7);
-      appState.recentActivity = { text: `${appState.activeUser} completed "${task.name}"`, by: appState.activeUser, at: Date.now() };
-      showToast(`Completed early by ${appState.activeUser} — timer reset`);
+      appState.recentActivity = { text: `${actorName} completed "${task.name}"`, byId: actorId, at: Date.now() };
+      showToast(`Completed early by ${actorName} — timer reset`);
       saveState();
     }
 
@@ -1588,14 +1613,14 @@
      */
     function renderSettingsView() {
       const isCloudLive = !!(window.cloudSyncRef && window.cloudSyncRef.isConnected);
-      const displayLabel = getUserDisplayName(appState.activeUser);
+      const displayLabel = getUserDisplayName();
 
       return `
         <div class="space-y-4">
-          <!-- Account & Device Identity Card -->
+          <!-- Account Card -->
           <div class="bg-white rounded-2xl p-4 border border-gray-200/90 space-y-3">
             <div class="flex items-center justify-between">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-gray-700">Account & Device Role</h3>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-gray-700">Account</h3>
               <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${
                 isCloudLive ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'
               }">
@@ -1615,34 +1640,6 @@
               >
                 Edit Name
               </button>
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-semibold text-gray-500 mb-1.5">This Phone's Household Slot (One-time setup per phone)</label>
-              <div class="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onclick="setActiveUserRole('Partner A')"
-                  class="py-2 px-3 rounded-xl border text-xs font-semibold transition-all ${
-                    appState.activeUser === 'Partner A'
-                      ? 'border-indigo-600 bg-indigo-50 text-indigo-800'
-                      : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
-                  }"
-                >
-                  Partner A (Indigo)
-                </button>
-                <button
-                  type="button"
-                  onclick="setActiveUserRole('Partner B')"
-                  class="py-2 px-3 rounded-xl border text-xs font-semibold transition-all ${
-                    appState.activeUser === 'Partner B'
-                      ? 'border-teal-600 bg-teal-50 text-teal-800'
-                      : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
-                  }"
-                >
-                  Partner B (Teal)
-                </button>
-              </div>
             </div>
 
             ${isCloudLive ? `
@@ -1778,9 +1775,6 @@
 
         formScheduleType = task.scheduleType || 'daily';
         formSelectedDays = Array.isArray(task.daysOfWeek) ? [...task.daysOfWeek] : [];
-
-        const claimRadio = document.querySelector(`input[name="defaultClaim"][value="${task.defaultClaim || ''}"]`);
-        if (claimRadio) claimRadio.checked = true;
       } else {
         titleEl.textContent = 'New Task';
         editIdInput.value = '';
@@ -1795,8 +1789,6 @@
         formSelectedDays = [];
         const defaultBucket = document.querySelector('input[name="timeBucket"][value="morning"]');
         if (defaultBucket) defaultBucket.checked = true;
-        const defaultClaim = document.querySelector('input[name="defaultClaim"][value=""]');
-        if (defaultClaim) defaultClaim.checked = true;
       }
 
       handleCategoryChange();
@@ -1885,7 +1877,6 @@
         : selectedCat;
 
       const timeBucket = (document.querySelector('input[name="timeBucket"]:checked') || {}).value || 'morning';
-      const defaultClaim = (document.querySelector('input[name="defaultClaim"]:checked') || {}).value || null;
       const intervalDays = Math.max(1, parseInt(document.getElementById('intervalDaysInput').value, 10) || 7);
       const firstDueOption = document.getElementById('firstDueInput').value;
       const laundrySub = document.getElementById('laundrySubInput').value.trim();
@@ -1914,8 +1905,7 @@
         dueDate,
         lastCompletedDate: existing ? existing.lastCompletedDate : null,
         completedBy: existing ? existing.completedBy : null,
-        claimedBy: existing ? existing.claimedBy : defaultClaim,
-        defaultClaim,
+        claimedBy: existing ? existing.claimedBy : null,
         includeInHosting,
         paused: existing ? !!existing.paused : false,
         notes
@@ -2123,16 +2113,9 @@
       const userBtn = document.getElementById('userSwitchBtn');
       const userAvatar = document.getElementById('userAvatar');
       const userNameLabel = document.getElementById('userNameLabel');
-      const isPartnerA = appState.activeUser === 'Partner A';
-      const displayLabel = getUserDisplayName(appState.activeUser);
-      userBtn.className = `flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border min-h-[38px] ${
-        isPartnerA
-          ? 'bg-indigo-50 border-indigo-200 text-indigo-800'
-          : 'bg-teal-50 border-teal-200 text-teal-800'
-      }`;
-      userAvatar.className = `w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold text-white ${
-        isPartnerA ? 'bg-indigo-600' : 'bg-teal-600'
-      }`;
+      const displayLabel = getUserDisplayName();
+      userBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border min-h-[38px] bg-indigo-50 border-indigo-200 text-indigo-800';
+      userAvatar.className = 'w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold text-white bg-indigo-600';
       userAvatar.textContent = displayLabel.charAt(0).toUpperCase();
       userNameLabel.textContent = displayLabel;
       const hostingBar = document.getElementById('hostingBar');
@@ -2322,15 +2305,11 @@
           authGate.classList.add('hidden');
           if (window.appState) {
             window.appState.signedInEmail = user.email || null;
-            // Use Google profile first name if available, otherwise fall back to email prefix
             const googleFirstName = user.displayName ? user.displayName.trim().split(/\s+/)[0] : '';
             const rawPrefix = user.email ? user.email.split('@')[0].replace(/[._-]+/g, ' ').trim() : '';
             const derivedName = googleFirstName || (rawPrefix ? rawPrefix.charAt(0).toUpperCase() + rawPrefix.slice(1, 14) : '');
-            if (derivedName) {
-              window.appState.customDisplayNames = window.appState.customDisplayNames || {};
-              if (!window.appState.customDisplayNames[window.appState.activeUser]) {
-                window.appState.customDisplayNames[window.appState.activeUser] = derivedName;
-              }
+            if (derivedName && (!window.appState.userName || window.appState.userName === 'User')) {
+              window.appState.userName = derivedName;
             }
           }
 
