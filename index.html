@@ -1,0 +1,2171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#111827" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="HomeRhythm" />
+  <title>HomeRhythm — Household Scheduler</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #F8F9FA;
+      color: #1F2937;
+      overscroll-behavior-y: none;
+    }
+    /* Smooth custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    .task-card {
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease;
+    }
+    .task-card:active {
+      transform: scale(0.99);
+    }
+    .checkbox-circle {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    /* Hide scrollbar for horizontal pills */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center bg-[#F8F9FA] text-[#1F2937]">
+
+  <!-- Main Mobile-First Container -->
+  <div id="app" class="w-full max-w-lg min-h-screen bg-[#F8F9FA] flex flex-col relative pb-24 shadow-sm border-x border-gray-200/60">
+
+    <!-- Top Sticky Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-200 px-4 pt-3 pb-3">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Date & Simulated Day Badge -->
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 id="headerTitle" class="text-lg font-bold tracking-tight text-gray-900">Today</h1>
+            <span id="simBadge" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">
+              +0d Sim
+            </span>
+          </div>
+          <p id="headerDate" class="text-xs font-medium text-gray-500 mt-0.5">Sunday, Dec 6</p>
+        </div>
+
+        <!-- Right Controls: Active User Pill + Add Button -->
+        <div class="flex items-center gap-2">
+          <button
+            id="userSwitchBtn"
+            onclick="toggleActiveUser()"
+            title="Switch active user"
+            class="flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border transition-all active:scale-95 min-h-[38px]"
+          >
+            <span id="userAvatar" class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold text-white">A</span>
+            <span id="userNameLabel">Partner A</span>
+          </button>
+
+          <button
+            onclick="openTaskModal()"
+            aria-label="Add Task"
+            class="flex items-center justify-center w-10 h-10 rounded-full bg-gray-900 text-white hover:bg-gray-800 active:scale-95 transition-all shadow-sm"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Hosting Mode Control Bar -->
+      <div class="mt-3 flex items-center justify-between px-3 py-2 rounded-xl border transition-colors" id="hostingBar">
+        <div class="flex items-center gap-2.5">
+          <div id="hostingIconWrap" class="w-7 h-7 rounded-lg flex items-center justify-center bg-gray-100 text-gray-500">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-gray-800 flex items-center gap-1.5">
+              Hosting Mode
+              <span id="hostingStatusText" class="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded bg-gray-200 text-gray-600">OFF</span>
+            </div>
+            <p id="hostingSubtext" class="text-[11px] text-gray-500">Toggle on when company is coming over</p>
+          </div>
+        </div>
+
+        <!-- Toggle Switch -->
+        <button
+          id="hostingToggleBtn"
+          onclick="toggleHostingMode()"
+          role="switch"
+          aria-checked="false"
+          class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-gray-200 transition-colors duration-200 ease-in-out focus:outline-none"
+        >
+          <span
+            id="hostingToggleKnob"
+            class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-0"
+          ></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Dynamic Main View Area -->
+    <main id="mainContent" class="flex-1 px-4 pt-4 space-y-5">
+      <!-- Rendered via JS -->
+    </main>
+
+    <!-- Toast Notification Banner (Replaces alert) -->
+    <div
+      id="toast"
+      class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-200 translate-y-2"
+    >
+      <div id="toastInner" class="bg-gray-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap">
+        <span id="toastMsg">Saved</span>
+      </div>
+    </div>
+
+    <!-- Bottom Fixed Navigation Bar (3 Tabs) -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-white/95 backdrop-blur-md border-t border-gray-200 z-30 px-2 py-1.5">
+      <div class="grid grid-cols-3 gap-1">
+        <button
+          onclick="switchTab('today')"
+          id="nav-today"
+          class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-xs font-semibold transition-colors min-h-[52px]"
+        >
+          <div class="relative">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span id="todayBadge" class="hidden absolute -top-1 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+          </div>
+          <span>Today</span>
+        </button>
+
+        <button
+          onclick="switchTab('upcoming')"
+          id="nav-upcoming"
+          class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-xs font-semibold transition-colors min-h-[52px]"
+        >
+          <div class="relative">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+            </svg>
+            <span id="upcomingBadge" class="hidden absolute -top-1 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+          </div>
+          <span>Upcoming</span>
+        </button>
+
+        <button
+          onclick="switchTab('library')"
+          id="nav-library"
+          class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-xs font-semibold transition-colors min-h-[52px]"
+        >
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z" />
+          </svg>
+          <span>Library</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Add / Edit Task Modal -->
+  <div id="taskModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/40 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl border border-gray-200 max-h-[92vh] flex flex-col overflow-hidden animate-slideUp">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+        <h2 id="modalTitle" class="text-base font-bold text-gray-900">New Task</h2>
+        <button onclick="closeTaskModal()" class="p-2 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Form Body -->
+      <form id="taskForm" onsubmit="saveTaskForm(event)" class="p-5 overflow-y-auto space-y-4">
+        <input type="hidden" id="editTaskId" value="" />
+
+        <!-- Task Name -->
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1.5">Task Name *</label>
+          <input
+            type="text"
+            id="taskNameInput"
+            required
+            placeholder="e.g., Wipe kitchen counters, Kids' laundry, HVAC filter..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent"
+          />
+        </div>
+
+        <!-- Category Selector -->
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1.5">Category *</label>
+          <select
+            id="taskCategoryInput"
+            onchange="handleCategoryChange()"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gray-900"
+          >
+            <option value="routine">Daily / Weekly Routine</option>
+            <option value="hosting">Hosting Prep (Company Coming)</option>
+            <option value="laundry">Laundry Stream</option>
+            <option value="special">Special / Deep Clean</option>
+            <option value="maintenance">House Maintenance</option>
+          </select>
+        </div>
+
+        <!-- DYNAMIC SECTION A: Daily / Weekly Routine -->
+        <div id="sectionRoutine" class="space-y-4 bg-gray-50 p-3.5 rounded-xl border border-gray-200/80">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1.5">Time-of-Day Bucket</label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="cursor-pointer">
+                <input type="radio" name="timeBucket" value="morning" checked class="peer sr-only" />
+                <div class="text-center py-2.5 px-3 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-600 peer-checked:border-gray-900 peer-checked:bg-gray-900 peer-checked:text-white transition-all">
+                  Morning / Afternoon
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="timeBucket" value="evening" class="peer sr-only" />
+                <div class="text-center py-2.5 px-3 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-600 peer-checked:border-gray-900 peer-checked:bg-gray-900 peer-checked:text-white transition-all">
+                  Evening Reset
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1.5">Schedule</label>
+            <div class="grid grid-cols-2 gap-2 mb-2.5">
+              <button type="button" id="schedDailyBtn" onclick="setScheduleType('daily')" class="py-2 px-3 rounded-xl border text-xs font-semibold transition-all">
+                Every Day
+              </button>
+              <button type="button" id="schedWeeklyBtn" onclick="setScheduleType('weekly')" class="py-2 px-3 rounded-xl border text-xs font-semibold transition-all">
+                Specific Days
+              </button>
+            </div>
+
+            <!-- Day Pills (Visible when Specific Days selected) -->
+            <div id="dayPickerWrap" class="hidden grid grid-cols-7 gap-1 pt-1">
+              <button type="button" data-day="0" onclick="toggleDayPill(0)" class="day-pill py-2 rounded-lg border text-xs font-semibold">Sun</button>
+              <button type="button" data-day="1" onclick="toggleDayPill(1)" class="day-pill py-2 rounded-lg border text-xs font-semibold">Mon</button>
+              <button type="button" data-day="2" onclick="toggleDayPill(2)" class="day-pill py-2 rounded-lg border text-xs font-semibold">Tue</button>
+              <button type="button" data-day="3" onclick="toggleDayPill(3)" class="day-pill py-2 rounded-lg border text-xs font-semibold">Wed</button>
+              <button type="button" data-day="4" onclick="toggleDayPill(4)" class="day-pill py-2 rounded-lg border text-xs font-semibold">Thu</button>
+              <button type="button" data-day="5" onclick="toggleDayPill(5)" class="day-pill py-2 rounded-lg border text-xs font-semibold">Fri</button>
+              <button type="button" data-day="6" onclick="toggleDayPill(6)" class="day-pill py-2 rounded-lg border text-xs font-semibold">Sat</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- DYNAMIC SECTION B: Hosting Info -->
+        <div id="sectionHosting" class="hidden bg-amber-50/80 p-3.5 rounded-xl border border-amber-200 text-xs text-amber-900">
+          <p class="font-semibold mb-0.5">Pre-Hosting Prep Checklist</p>
+          <p class="text-amber-800/90 leading-relaxed">This task stays hidden on normal days and automatically appears at the top of <strong>Today</strong> whenever you toggle <strong>Hosting Mode ON</strong>.</p>
+        </div>
+
+        <!-- DYNAMIC SECTION C: Laundry Sub-category -->
+        <div id="sectionLaundry" class="hidden space-y-3 bg-sky-50/60 p-3.5 rounded-xl border border-sky-200/80">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1.5">Laundry Category</label>
+            <div class="flex flex-wrap gap-1.5 mb-2">
+              <button type="button" onclick="setLaundrySub('Kids')" class="laundry-chip px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-medium hover:border-gray-400">Kids</button>
+              <button type="button" onclick="setLaundrySub('Bedding')" class="laundry-chip px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-medium hover:border-gray-400">Bedding</button>
+              <button type="button" onclick="setLaundrySub('Towels')" class="laundry-chip px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-medium hover:border-gray-400">Towels</button>
+              <button type="button" onclick="setLaundrySub('Partner A')" class="laundry-chip px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-medium hover:border-gray-400">Partner A</button>
+              <button type="button" onclick="setLaundrySub('Partner B')" class="laundry-chip px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-medium hover:border-gray-400">Partner B</button>
+            </div>
+            <input
+              type="text"
+              id="laundrySubInput"
+              placeholder="Or type custom laundry category..."
+              class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-gray-900"
+            />
+          </div>
+        </div>
+
+        <!-- DYNAMIC SECTION D: Interval Days (Laundry, Special, Maintenance) -->
+        <div id="sectionInterval" class="hidden space-y-3 bg-gray-50 p-3.5 rounded-xl border border-gray-200/80">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Repeat Every (Days) *</label>
+            <div class="flex items-center gap-2">
+              <input
+                type="number"
+                id="intervalDaysInput"
+                min="1"
+                max="730"
+                value="7"
+                class="w-24 px-3 py-2 rounded-xl border border-gray-300 bg-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-gray-900"
+              />
+              <span class="text-xs text-gray-500">days after completion</span>
+            </div>
+            <!-- Quick Interval Presets -->
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <button type="button" onclick="setIntervalPreset(3)" class="px-2 py-1 rounded-md bg-white border border-gray-200 text-[11px] font-medium text-gray-600 hover:bg-gray-100">3d</button>
+              <button type="button" onclick="setIntervalPreset(4)" class="px-2 py-1 rounded-md bg-white border border-gray-200 text-[11px] font-medium text-gray-600 hover:bg-gray-100">4d</button>
+              <button type="button" onclick="setIntervalPreset(7)" class="px-2 py-1 rounded-md bg-white border border-gray-200 text-[11px] font-medium text-gray-600 hover:bg-gray-100">7d (Weekly)</button>
+              <button type="button" onclick="setIntervalPreset(14)" class="px-2 py-1 rounded-md bg-white border border-gray-200 text-[11px] font-medium text-gray-600 hover:bg-gray-100">14d (2 Wks)</button>
+              <button type="button" onclick="setIntervalPreset(21)" class="px-2 py-1 rounded-md bg-white border border-gray-200 text-[11px] font-medium text-gray-600 hover:bg-gray-100">21d (3 Wks)</button>
+              <button type="button" onclick="setIntervalPreset(30)" class="px-2 py-1 rounded-md bg-white border border-gray-200 text-[11px] font-medium text-gray-600 hover:bg-gray-100">30d (Monthly)</button>
+              <button type="button" onclick="setIntervalPreset(90)" class="px-2 py-1 rounded-md bg-white border border-gray-200 text-[11px] font-medium text-gray-600 hover:bg-gray-100">90d (Quarterly)</button>
+              <button type="button" onclick="setIntervalPreset(180)" class="px-2 py-1 rounded-md bg-white border border-gray-200 text-[11px] font-medium text-gray-600 hover:bg-gray-100">180d (6 Mos)</button>
+              <button type="button" onclick="setIntervalPreset(365)" class="px-2 py-1 rounded-md bg-white border border-gray-200 text-[11px] font-medium text-gray-600 hover:bg-gray-100">365d (Yearly)</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">First Due</label>
+            <select id="firstDueInput" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-medium">
+              <option value="0">Due Today</option>
+              <option value="1">Due Tomorrow</option>
+              <option value="interval">Start full interval from today</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Hosting Mode Inclusion Toggle (Available for any non-hosting task) -->
+        <div id="hostingIncludeWrap" class="flex items-center justify-between bg-amber-50/70 px-3.5 py-2.5 rounded-xl border border-amber-200/80">
+          <div>
+            <label for="includeInHostingInput" class="text-xs font-semibold text-amber-950 cursor-pointer block">Include in Hosting Mode</label>
+            <p class="text-[11px] text-amber-800/80">Also surface this task in Pre-Hosting Prep when guests come over</p>
+          </div>
+          <input
+            type="checkbox"
+            id="includeInHostingInput"
+            class="w-4 h-4 rounded border-amber-300 text-amber-600 focus:ring-amber-500 cursor-pointer"
+          />
+        </div>
+
+        <!-- Optional Notes (Helpful for Maintenance like filter sizes) -->
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Notes / Specs <span class="text-gray-400 font-normal">(Optional)</span></label>
+          <input
+            type="text"
+            id="taskNotesInput"
+            placeholder="e.g., 20x25x1 MERV 11 filter, use gentle cycle..."
+            class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-xs focus:outline-none focus:ring-2 focus:ring-gray-900"
+          />
+        </div>
+
+        <!-- Default Claim -->
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1.5">Default Assignment</label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="defaultClaim" value="Partner A" class="peer sr-only" />
+              <div class="text-center py-2 px-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 peer-checked:border-indigo-600 peer-checked:bg-indigo-600 peer-checked:text-white">
+                Partner A
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="defaultClaim" value="Partner B" class="peer sr-only" />
+              <div class="text-center py-2 px-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 peer-checked:border-teal-600 peer-checked:bg-teal-600 peer-checked:text-white">
+                Partner B
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Submit Actions -->
+        <div class="pt-2 flex items-center gap-2">
+          <button
+            type="button"
+            onclick="closeTaskModal()"
+            class="flex-1 py-3 rounded-xl border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="flex-2 w-2/3 py-3 rounded-xl bg-gray-900 text-white text-xs font-semibold hover:bg-gray-800 shadow-sm"
+          >
+            Save Task
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal (Replaces native confirm()) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl border border-gray-200 p-5 space-y-4">
+      <h3 id="confirmTitle" class="text-base font-bold text-gray-900">Confirm Action</h3>
+      <p id="confirmMessage" class="text-xs text-gray-600 leading-relaxed">Are you sure?</p>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="confirmCancelBtn" class="px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-50">
+          Cancel
+        </button>
+        <button id="confirmOkBtn" class="px-4 py-2.5 rounded-xl bg-red-600 text-white text-xs font-semibold hover:bg-red-700">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paste JSON Import Modal -->
+  <div id="pasteJsonModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/40 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl border border-gray-200 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-gray-900">Import Tasks via JSON</h3>
+          <p class="text-[11px] text-gray-500 mt-0.5">Paste a JSON array or backup object below to merge into your library.</p>
+        </div>
+        <button onclick="closePasteJsonModal()" class="p-2 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <textarea
+        id="pasteJsonInput"
+        rows="8"
+        placeholder='Paste JSON here, e.g. { "tasks": [ ... ] } or [ ... ]'
+        class="w-full p-3 rounded-xl border border-gray-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-gray-900"
+      ></textarea>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" onclick="closePasteJsonModal()" class="px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-50">
+          Cancel
+        </button>
+        <button type="button" onclick="processPastedJson()" class="px-5 py-2.5 rounded-xl bg-gray-900 text-white text-xs font-semibold hover:bg-gray-800">
+          Import Tasks
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * STATE ARCHITECTURE & BASELINE HOUSEHOLD DATA
+     * =========================================================================
+     * Designed so `appState` maps 1:1 to a Firestore household document or
+     * subcollection in the next phase.
+     */
+    const STORAGE_KEY = 'homerhythm_state_v3';
+
+    // Public-safe empty baseline; import your personal household JSON after deployment
+    const BASELINE_TASKS = [];
+
+    const DEFAULT_STATE = {
+      activeUser: 'Partner A',     // 'Partner A' | 'Partner B'
+      hostingMode: false,          // true | false
+      hostingSessionId: null,      // tracks current hosting toggle cycle
+      simulatedDayOffset: 0,       // integer offset for testing day rollovers
+      activeTab: 'today',          // 'today' | 'upcoming' | 'library'
+      selectedUpcomingOffset: 0,   // 0..6 for next 7 days, or 'later' for 7+ days out
+      libraryFilter: 'all',        // 'all' | 'routine' | 'hosting' | 'routine_clean' | 'laundry' | 'special' | 'maintenance' | 'errands' | 'yard' | 'paused'
+      recentActivity: null,        // { text, by, at } for partner sync feedback
+      tasks: BASELINE_TASKS,
+      collapsedSections: {}
+    };
+
+    let appState = loadState();
+    window.appState = appState;
+    let formScheduleType = 'daily';
+    let formSelectedDays = [];
+    let cloudSyncRef = null;
+    window.cloudSyncRef = null;
+    let isApplyingRemoteSnapshot = false;
+    window.isApplyingRemoteSnapshot = false;
+    let lastNotifiedActivityAt = 0;
+
+    /**
+     * =========================================================================
+     * PIXEL / ANDROID BROWSER NOTIFICATIONS (100% Free Firebase Spark Compatible)
+     * =========================================================================
+     */
+    function getNotificationButtonLabel() {
+      if (!('Notification' in window)) return 'Alerts Unsupported';
+      if (Notification.permission === 'granted') return 'Pixel Alerts Active ✓';
+      if (Notification.permission === 'denied') return 'Alerts Blocked (Check Chrome Settings)';
+      return 'Enable Pixel Alerts';
+    }
+
+    async function requestPixelNotifications() {
+      if (!('Notification' in window)) {
+        showToast('Browser notifications not supported here');
+        return;
+      }
+      try {
+        const result = await Notification.requestPermission();
+        if (result === 'granted') {
+          showToast('Pixel notifications enabled!');
+          new Notification('HomeRhythm Alerts Ready', {
+            body: `You will now get alerts when ${appState.activeUser === 'Partner A' ? 'Partner B' : 'Partner A'} claims tasks or toggles Hosting Mode.`
+          });
+        } else {
+          showToast('Permission not granted');
+        }
+        renderApp();
+      } catch (err) {
+        console.error('Notification permission error:', err);
+      }
+    }
+
+    function sendTestNotification() {
+      if (!('Notification' in window)) {
+        showToast('Notifications unavailable in this frame');
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        new Notification('HomeRhythm · Test Alert', {
+          body: 'Partner B claimed "Sweep Floors" · Hosting Mode ON'
+        });
+        showToast('Sent test notification');
+      } else {
+        requestPixelNotifications();
+      }
+    }
+
+    function triggerPartnerNotification(activity) {
+      if (!activity || !activity.text || !activity.at) return;
+      if (activity.at <= lastNotifiedActivityAt) return;
+      lastNotifiedActivityAt = activity.at;
+
+      // Only alert if the action came from the OTHER partner
+      if (activity.by && activity.by === appState.activeUser) return;
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification('HomeRhythm', {
+            body: activity.text,
+            tag: 'homerhythm-partner-update'
+          });
+        } catch (err) {
+          console.warn('Notification display skipped:', err);
+        }
+      }
+    }
+    window.triggerPartnerNotification = triggerPartnerNotification;
+
+    /**
+     * =========================================================================
+     * STORAGE & DATE UTILITIES
+     * =========================================================================
+     */
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        return {
+          ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+          ...parsed,
+          tasks: Array.isArray(parsed.tasks) ? parsed.tasks : JSON.parse(JSON.stringify(BASELINE_TASKS))
+        };
+      } catch (err) {
+        console.error('Failed to load state:', err);
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.error('Failed to save state:', err);
+      }
+      const sync = window.cloudSyncRef || cloudSyncRef;
+      const applyingRemote = window.isApplyingRemoteSnapshot || isApplyingRemoteSnapshot;
+      if (sync && !applyingRemote) {
+        sync.pushState(appState);
+      }
+      renderApp();
+    }
+
+    function getVirtualNow() {
+      const base = new Date();
+      base.setHours(12, 0, 0, 0);
+      base.setDate(base.getDate() + (appState.simulatedDayOffset || 0));
+      return base;
+    }
+
+    function toDateKey(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDaysToKey(dateKey, daysToAdd) {
+      const parts = dateKey.split('-').map(Number);
+      const dt = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
+      dt.setDate(dt.getDate() + daysToAdd);
+      return toDateKey(dt);
+    }
+
+    function diffDaysBetweenKeys(fromKey, toKey) {
+      const a = fromKey.split('-').map(Number);
+      const b = toKey.split('-').map(Number);
+      const dtA = new Date(a[0], a[1] - 1, a[2], 12, 0, 0);
+      const dtB = new Date(b[0], b[1] - 1, b[2], 12, 0, 0);
+      return Math.round((dtB - dtA) / (1000 * 60 * 60 * 24));
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      if (!toast || !toastMsg) return;
+      toastMsg.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2200);
+    }
+
+    /**
+     * =========================================================================
+     * TASK CADENCE & STATUS HELPERS
+     * =========================================================================
+     */
+    function isIntervalCategory(cat) {
+      return ['routine_clean', 'laundry', 'special', 'maintenance', 'errands', 'yard'].includes(cat);
+    }
+
+    function isTaskCompletedToday(task, todayKey) {
+      if (task.category === 'hosting') {
+        return appState.hostingSessionId && task.hostingSessionCompleted === appState.hostingSessionId;
+      }
+      return task.lastCompletedDate === todayKey;
+    }
+
+    function isRoutineScheduledForDate(task, dateObj) {
+      if (task.scheduleType === 'weekly') {
+        const dow = dateObj.getDay();
+        return Array.isArray(task.daysOfWeek) && task.daysOfWeek.includes(dow);
+      }
+      return true; // 'daily'
+    }
+
+    function isWeeklyAlreadyDoneThisCycle(task, todayKey) {
+      if (task.scheduleType !== 'weekly' || !task.lastCompletedDate) return false;
+      const daysSince = diffDaysBetweenKeys(task.lastCompletedDate, todayKey);
+      return daysSince >= 0 && daysSince < 4;
+    }
+
+    function getCategoryBadge(task) {
+      const map = {
+        routine: { label: 'Routine', cls: 'bg-slate-100 text-slate-700' },
+        hosting: { label: 'Hosting Prep', cls: 'bg-amber-100 text-amber-800' },
+        routine_clean: { label: 'Cleaning', cls: 'bg-emerald-50 text-emerald-700' },
+        laundry: { label: task.laundrySub ? `Laundry · ${escapeHtml(task.laundrySub)}` : 'Laundry', cls: 'bg-sky-50 text-sky-700' },
+        special: { label: 'Deep Clean', cls: 'bg-purple-50 text-purple-700' },
+        maintenance: { label: 'Maintenance', cls: 'bg-orange-50 text-orange-700' },
+        errands: { label: 'Errands', cls: 'bg-rose-50 text-rose-700' },
+        yard: { label: 'Yard', cls: 'bg-lime-50 text-lime-700' }
+      };
+      const cfg = map[task.category] || { label: 'Task', cls: 'bg-gray-100 text-gray-700' };
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold ${cfg.cls}">${cfg.label}</span>`;
+    }
+
+    function getIntervalStatusBadge(task, todayKey, doneToday) {
+      if (doneToday) {
+        return `<span class="text-[11px] font-medium text-emerald-600">Next in ${task.intervalDays}d</span>`;
+      }
+      if (!task.dueDate) return '';
+      const diff = diffDaysBetweenKeys(todayKey, task.dueDate);
+      if (diff < 0) {
+        return `<span class="text-[11px] font-semibold text-red-600">Overdue ${Math.abs(diff)}d</span>`;
+      }
+      if (diff === 0) {
+        return `<span class="text-[11px] font-semibold text-amber-600">Due Today</span>`;
+      }
+      if (diff === 1) {
+        return `<span class="text-[11px] font-medium text-gray-500">Tomorrow</span>`;
+      }
+      return `<span class="text-[11px] font-medium text-gray-400">In ${diff}d</span>`;
+    }
+
+    function getLastDoneText(task, todayKey) {
+      if (!task.lastCompletedDate) return 'Never logged';
+      const daysAgo = diffDaysBetweenKeys(task.lastCompletedDate, todayKey);
+      const who = task.completedBy ? ` (${task.completedBy[0]})` : '';
+      if (daysAgo === 0) return `Last: Today${who}`;
+      if (daysAgo === 1) return `Last: Yesterday${who}`;
+      if (daysAgo > 1 && daysAgo <= 14) return `Last: ${daysAgo}d ago${who}`;
+      const parts = task.lastCompletedDate.split('-').map(Number);
+      const dt = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
+      const shortDate = dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      return `Last: ${shortDate}${who}`;
+    }
+
+    /**
+     * =========================================================================
+     * USER ACTIONS: COMPLETE, CLAIM, SNOOZE, HOSTING, PAUSE, NAVIGATION
+     * =========================================================================
+     */
+    function toggleActiveUser() {
+      appState.activeUser = appState.activeUser === 'Partner A' ? 'Partner B' : 'Partner A';
+      showToast(`Switched to ${appState.activeUser}`);
+      saveState();
+    }
+
+    function toggleHostingMode() {
+      appState.hostingMode = !appState.hostingMode;
+      if (appState.hostingMode) {
+        appState.hostingSessionId = 'host_' + Date.now();
+        appState.recentActivity = { text: `${appState.activeUser} turned Hosting Mode ON`, by: appState.activeUser, at: Date.now() };
+        showToast('Hosting Mode ON — Prep checklist active');
+      } else {
+        appState.hostingSessionId = null;
+        showToast('Hosting Mode OFF');
+      }
+      saveState();
+    }
+
+    function toggleTaskComplete(taskId) {
+      const task = appState.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      const todayKey = toDateKey(getVirtualNow());
+
+      if (task.category === 'hosting') {
+        const isDone = appState.hostingSessionId && task.hostingSessionCompleted === appState.hostingSessionId;
+        task.hostingSessionCompleted = isDone ? null : appState.hostingSessionId;
+        task.completedBy = isDone ? null : appState.activeUser;
+        if (!isDone) {
+          task.lastCompletedDate = todayKey;
+          appState.recentActivity = { text: `${appState.activeUser} completed "${task.name}"`, by: appState.activeUser, at: Date.now() };
+        }
+        saveState();
+        return;
+      }
+
+      const wasDoneToday = task.lastCompletedDate === todayKey;
+
+      if (wasDoneToday) {
+        // Undo today's completion
+        task.lastCompletedDate = task.prevCompletedDate || null;
+        task.completedBy = null;
+        if (isIntervalCategory(task.category) && task.prevDueDate) {
+          task.dueDate = task.prevDueDate;
+        }
+        showToast('Marked incomplete');
+      } else {
+        // Mark complete
+        task.prevCompletedDate = task.lastCompletedDate || null;
+        task.lastCompletedDate = todayKey;
+        task.completedBy = appState.activeUser;
+        task.claimedBy = null;
+        appState.recentActivity = { text: `${appState.activeUser} completed "${task.name}"`, by: appState.activeUser, at: Date.now() };
+
+        if (isIntervalCategory(task.category)) {
+          task.prevDueDate = task.dueDate;
+          task.dueDate = addDaysToKey(todayKey, Number(task.intervalDays) || 7);
+        }
+        showToast(`Done by ${appState.activeUser}`);
+      }
+      saveState();
+    }
+
+    function cycleClaim(taskId, e) {
+      if (e) e.stopPropagation();
+      const task = appState.tasks.find(t => t.id === taskId);
+      if (!task) return;
+
+      if (!task.claimedBy) {
+        task.claimedBy = appState.activeUser;
+        appState.recentActivity = { text: `${appState.activeUser} claimed "${task.name}"`, by: appState.activeUser, at: Date.now() };
+        showToast(`${appState.activeUser} claimed "${task.name}"`);
+      } else if (task.claimedBy === appState.activeUser) {
+        task.claimedBy = appState.activeUser === 'Partner A' ? 'Partner B' : 'Partner A';
+        appState.recentActivity = { text: `${appState.activeUser} assigned "${task.name}" to ${task.claimedBy}`, by: appState.activeUser, at: Date.now() };
+        showToast(`Assigned to ${task.claimedBy}`);
+      } else {
+        task.claimedBy = null;
+        showToast('Returned to shared pool');
+      }
+      saveState();
+    }
+
+    function toggleTaskPaused(taskId, e) {
+      if (e) e.stopPropagation();
+      const task = appState.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      task.paused = !task.paused;
+      if (!task.paused && isIntervalCategory(task.category)) {
+        const todayKey = toDateKey(getVirtualNow());
+        if (!task.dueDate || task.dueDate < todayKey) {
+          task.dueDate = todayKey;
+        }
+      }
+      showToast(task.paused ? `Paused "${task.name}"` : `Resumed "${task.name}"`);
+      saveState();
+    }
+
+    function toggleHostingMode() {
+      appState.hostingMode = !appState.hostingMode;
+      if (appState.hostingMode) {
+        appState.hostingSessionId = 'host_' + Date.now();
+        showToast('Hosting Mode ON — Prep checklist active');
+      } else {
+        appState.hostingSessionId = null;
+        showToast('Hosting Mode OFF');
+      }
+      saveState();
+    }
+
+    function toggleTaskComplete(taskId) {
+      const task = appState.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      const todayKey = toDateKey(getVirtualNow());
+
+      if (task.category === 'hosting') {
+        const isDone = appState.hostingSessionId && task.hostingSessionCompleted === appState.hostingSessionId;
+        task.hostingSessionCompleted = isDone ? null : appState.hostingSessionId;
+        task.completedBy = isDone ? null : appState.activeUser;
+        saveState();
+        return;
+      }
+
+      const wasDoneToday = task.lastCompletedDate === todayKey;
+
+      if (wasDoneToday) {
+        // Undo today's completion
+        task.lastCompletedDate = task.prevCompletedDate || null;
+        task.completedBy = null;
+        if (isIntervalCategory(task.category) && task.prevDueDate) {
+          task.dueDate = task.prevDueDate;
+        }
+        showToast('Marked incomplete');
+      } else {
+        // Mark complete
+        task.prevCompletedDate = task.lastCompletedDate || null;
+        task.lastCompletedDate = todayKey;
+        task.completedBy = appState.activeUser;
+        task.claimedBy = null;
+
+        if (isIntervalCategory(task.category)) {
+          task.prevDueDate = task.dueDate;
+          task.dueDate = addDaysToKey(todayKey, Number(task.intervalDays) || 7);
+        }
+        showToast(`Done by ${appState.activeUser}`);
+      }
+      saveState();
+    }
+
+    function cycleClaim(taskId, e) {
+      if (e) e.stopPropagation();
+      const task = appState.tasks.find(t => t.id === taskId);
+      if (!task) return;
+
+      if (!task.claimedBy) {
+        task.claimedBy = appState.activeUser;
+        showToast(`${appState.activeUser} claimed "${task.name}"`);
+      } else if (task.claimedBy === appState.activeUser) {
+        task.claimedBy = appState.activeUser === 'Stephen' ? 'Megan' : 'Stephen';
+        showToast(`Assigned to ${task.claimedBy}`);
+      } else {
+        task.claimedBy = null;
+        showToast('Returned to shared pool');
+      }
+      saveState();
+    }
+
+    function snoozeTaskOneDay(taskId, e) {
+      if (e) e.stopPropagation();
+      const task = appState.tasks.find(t => t.id === taskId);
+      if (!task || !isIntervalCategory(task.category)) return;
+      const todayKey = toDateKey(getVirtualNow());
+      const baseKey = task.dueDate && task.dueDate > todayKey ? task.dueDate : todayKey;
+      task.dueDate = addDaysToKey(baseKey, 1);
+      showToast(`Snoozed "${task.name}" to tomorrow`);
+      saveState();
+    }
+
+    function switchTab(tabName) {
+      appState.activeTab = tabName;
+      saveState();
+    }
+
+    function toggleSectionCollapse(secKey) {
+      appState.collapsedSections[secKey] = !appState.collapsedSections[secKey];
+      saveState();
+    }
+
+    /**
+     * =========================================================================
+     * SHARED CARD RENDERERS
+     * =========================================================================
+     */
+    function renderClaimButton(task, doneToday) {
+      if (doneToday) {
+        return task.completedBy
+          ? `<span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg">✓ ${task.completedBy === 'Partner A' ? 'A' : (task.completedBy === 'Partner B' ? 'B' : task.completedBy[0])}</span>`
+          : '';
+      }
+      if (task.claimedBy === 'Partner A') {
+        return `<button type="button" onclick="cycleClaim('${task.id}', event)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-100 text-indigo-700 border border-indigo-200 hover:bg-indigo-200 transition-colors">A</button>`;
+      }
+      if (task.claimedBy === 'Partner B') {
+        return `<button type="button" onclick="cycleClaim('${task.id}', event)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-teal-100 text-teal-700 border border-teal-200 hover:bg-teal-200 transition-colors">B</button>`;
+      }
+      return `<button type="button" onclick="cycleClaim('${task.id}', event)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-gray-100 text-gray-500 hover:bg-gray-200 transition-colors">Claim</button>`;
+    }
+
+    function renderTodayTaskRow(task, todayKey, options = {}) {
+      const doneToday = isTaskCompletedToday(task, todayKey);
+      const isInterval = isIntervalCategory(task.category);
+      const claimBtn = renderClaimButton(task, doneToday);
+
+      return `
+        <div class="task-card bg-white rounded-2xl p-3.5 border ${doneToday ? 'border-gray-100 opacity-65' : 'border-gray-200/90 shadow-2xs'} flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onclick="toggleTaskComplete('${task.id}')"
+            class="flex items-center gap-3 min-w-0 flex-1 text-left"
+          >
+            <span class="checkbox-circle w-6 h-6 rounded-full flex items-center justify-center shrink-0 border-2 ${
+              doneToday
+                ? 'bg-emerald-600 border-emerald-600 text-white'
+                : 'border-gray-300 bg-white hover:border-gray-400'
+            }">
+              ${doneToday ? `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>` : ''}
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-semibold ${doneToday ? 'line-through text-gray-400' : 'text-gray-900'} leading-snug">
+                ${escapeHtml(task.name)}
+              </div>
+              ${options.showMeta ? `
+                <div class="flex items-center gap-1.5 flex-wrap mt-1">
+                  ${getCategoryBadge(task)}
+                  ${isInterval ? getIntervalStatusBadge(task, todayKey, doneToday) : ''}
+                  ${isInterval ? `<span class="text-[11px] text-gray-400">· ${getLastDoneText(task, todayKey)}</span>` : ''}
+                </div>
+              ` : ''}
+            </div>
+          </button>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${!doneToday && isInterval ? `
+              <button
+                type="button"
+                onclick="snoozeTaskOneDay('${task.id}', event)"
+                title="Push to tomorrow"
+                class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200"
+              >+1d</button>
+            ` : ''}
+            ${claimBtn}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCollapsibleBucket(secKey, title, subtitle, tasks, todayKey, options = {}) {
+      const collapsed = !!appState.collapsedSections[secKey];
+      const remaining = tasks.filter(t => !isTaskCompletedToday(t, todayKey)).length;
+
+      return `
+        <section class="space-y-2">
+          <button
+            type="button"
+            onclick="toggleSectionCollapse('${secKey}')"
+            class="w-full flex items-center justify-between px-1 py-1 text-left"
+          >
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-xs font-bold uppercase tracking-wider ${options.accentText || 'text-gray-700'}">${title}</h2>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                  remaining === 0 ? 'bg-emerald-100 text-emerald-700' : (options.badgeCls || 'bg-gray-200 text-gray-700')
+                }">
+                  ${remaining === 0 ? 'All done' : remaining}
+                </span>
+              </div>
+              ${subtitle ? `<p class="text-[11px] text-gray-400 mt-0.5">${subtitle}</p>` : ''}
+            </div>
+            <svg class="w-4 h-4 text-gray-400 transition-transform ${collapsed ? '-rotate-90' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            </svg>
+          </button>
+
+          ${!collapsed ? `
+            <div class="space-y-2">
+              ${tasks.length === 0
+                ? `<div class="bg-white/70 border border-dashed border-gray-200 rounded-2xl p-4 text-center text-xs text-gray-400">No tasks in this bucket today</div>`
+                : tasks.map(t => renderTodayTaskRow(t, todayKey, options)).join('')
+              }
+            </div>
+          ` : ''}
+        </section>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * TAB 1: TODAY VIEW (Daily Routine Buckets + Hosting + Due Interval Items)
+     * =========================================================================
+     */
+    function getTodayBuckets(now, todayKey) {
+      const hostingTasks = appState.hostingMode
+        ? appState.tasks.filter(t => !t.paused && (t.category === 'hosting' || t.includeInHosting))
+        : [];
+
+      const morningTasks = appState.tasks.filter(t => {
+        if (t.paused || t.category !== 'routine' || (t.timeBucket || 'morning') !== 'morning') return false;
+        if (isWeeklyAlreadyDoneThisCycle(t, todayKey)) return false;
+        return isRoutineScheduledForDate(t, now);
+      });
+
+      const eveningTasks = appState.tasks.filter(t => {
+        if (t.paused || t.category !== 'routine' || t.timeBucket !== 'evening') return false;
+        if (isWeeklyAlreadyDoneThisCycle(t, todayKey)) return false;
+        return isRoutineScheduledForDate(t, now);
+      });
+
+      const dueIntervalTasks = appState.tasks.filter(t => {
+        if (t.paused || !isIntervalCategory(t.category) || !t.dueDate) return false;
+        return t.dueDate <= todayKey || t.lastCompletedDate === todayKey;
+      });
+
+      return { hostingTasks, morningTasks, eveningTasks, dueIntervalTasks };
+    }
+
+    function renderTodayView(now, todayKey) {
+      const { hostingTasks, morningTasks, eveningTasks, dueIntervalTasks } = getTodayBuckets(now, todayKey);
+      const allActive = [...hostingTasks, ...morningTasks, ...eveningTasks, ...dueIntervalTasks];
+      const totalCount = allActive.length;
+      const doneCount = allActive.filter(t => isTaskCompletedToday(t, todayKey)).length;
+
+      return `
+        <div class="space-y-5">
+          <!-- Subtle Daily Progress Bar + Partner Activity -->
+          <div class="bg-white border border-gray-200/90 rounded-2xl px-4 py-3 space-y-2 shadow-2xs">
+            <div class="flex items-center justify-between gap-4">
+              <div>
+                <p class="text-xs font-semibold text-gray-800">Today's Rhythm</p>
+                <p class="text-[11px] text-gray-500 mt-0.5">${doneCount} of ${totalCount} completed</p>
+              </div>
+              <div class="w-28 bg-gray-100 h-2 rounded-full overflow-hidden">
+                <div
+                  class="bg-emerald-600 h-full transition-all duration-300"
+                  style="width: ${totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0}%"
+                ></div>
+              </div>
+            </div>
+            ${appState.recentActivity && appState.recentActivity.text ? `
+              <div class="pt-1.5 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-500">
+                <span class="truncate">Latest: <strong class="font-semibold text-gray-700">${escapeHtml(appState.recentActivity.text)}</strong></span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold shrink-0 ml-2">${cloudSyncRef && cloudSyncRef.isConnected ? 'Live Sync' : 'Local'}</span>
+              </div>
+            ` : ''}
+          </div>
+            <div class="w-28 bg-gray-100 h-2 rounded-full overflow-hidden">
+              <div
+                class="bg-emerald-600 h-full transition-all duration-300"
+                style="width: ${totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0}%"
+              ></div>
+            </div>
+          </div>
+
+          ${appState.hostingMode ? renderCollapsibleBucket(
+            'hosting',
+            'Pre-Hosting Prep',
+            'Company coming over — extra prep checklist',
+            hostingTasks,
+            todayKey,
+            { accentText: 'text-amber-700', badgeCls: 'bg-amber-100 text-amber-800', showMeta: false }
+          ) : ''}
+
+          ${renderCollapsibleBucket(
+            'morning',
+            'Morning / Afternoon',
+            'Before naptime & daytime anchors',
+            morningTasks,
+            todayKey,
+            { showMeta: false }
+          )}
+
+          ${renderCollapsibleBucket(
+            'evening',
+            'Evening Reset',
+            'Kitchen shutdown & bedtime cleanup',
+            eveningTasks,
+            todayKey,
+            { showMeta: false }
+          )}
+
+          ${dueIntervalTasks.length > 0 ? renderCollapsibleBucket(
+            'due_today',
+            'Due Today & Maintenance',
+            'Laundry, cleaning, and scheduled upkeep',
+            dueIntervalTasks,
+            todayKey,
+            { showMeta: true }
+          ) : ''}
+        </div>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * TAB 2: UPCOMING WEEK VIEW (Select a Day of the Week to Preview / Get Ahead)
+     * =========================================================================
+     */
+    function getTasksForProjectedDate(targetDateObj, targetKey, todayKey) {
+      const results = [];
+
+      // 1. Daily & Weekly Routines scheduled for targetDateObj
+      appState.tasks.forEach(t => {
+        if (!t.paused && t.category === 'routine' && isRoutineScheduledForDate(t, targetDateObj)) {
+          results.push({ task: t, kind: 'routine' });
+        }
+      });
+
+      // 2. Interval tasks (Laundry, Cleaning, Deep Clean, Maintenance, Errands, Yard)
+      appState.tasks.forEach(t => {
+        if (t.paused || !isIntervalCategory(t.category) || !t.dueDate) return;
+        // Include overdue items on Today (offset 0), otherwise match exact target date
+        if (targetKey === todayKey && t.dueDate <= todayKey) {
+          results.push({ task: t, kind: 'interval' });
+        } else if (t.dueDate === targetKey) {
+          results.push({ task: t, kind: 'interval' });
+        }
+      });
+
+      return results;
+    }
+
+    function selectUpcomingDay(offsetOrLater) {
+      appState.selectedUpcomingOffset = offsetOrLater;
+      saveState();
+    }
+
+    function completeTaskEarly(taskId) {
+      const task = appState.tasks.find(t => t.id === taskId);
+      if (!task || !isIntervalCategory(task.category)) return;
+      const todayKey = toDateKey(getVirtualNow());
+      task.prevCompletedDate = task.lastCompletedDate || null;
+      task.prevDueDate = task.dueDate;
+      task.lastCompletedDate = todayKey;
+      task.completedBy = appState.activeUser;
+      task.claimedBy = null;
+      task.dueDate = addDaysToKey(todayKey, Number(task.intervalDays) || 7);
+      showToast(`Completed early by ${appState.activeUser} — timer reset`);
+      saveState();
+    }
+
+    function renderUpcomingView(now, todayKey) {
+      const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const daysStrip = [];
+
+      for (let i = 0; i < 7; i++) {
+        const dt = new Date(now);
+        dt.setDate(now.getDate() + i);
+        const key = toDateKey(dt);
+        const items = getTasksForProjectedDate(dt, key, todayKey);
+        const hasSpecial = items.some(x => x.kind === 'interval');
+        daysStrip.push({
+          offset: i,
+          dateObj: dt,
+          key,
+          label: i === 0 ? 'Today' : dayNames[dt.getDay()],
+          dayNum: dt.getDate(),
+          items,
+          hasSpecial
+        });
+      }
+
+      // Items scheduled 7+ days out
+      const seventhKey = addDaysToKey(todayKey, 6);
+      const laterIntervalTasks = appState.tasks
+        .filter(t => !t.paused && isIntervalCategory(t.category) && t.dueDate && t.dueDate > seventhKey)
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+
+      const selected = appState.selectedUpcomingOffset;
+      const isLater = selected === 'later';
+      const activeDay = !isLater ? (daysStrip[selected] || daysStrip[0]) : null;
+
+      return `
+        <div class="space-y-4">
+          <!-- 7-Day Week Selector Strip + Later Pill -->
+          <div class="bg-white border border-gray-200/90 rounded-2xl p-2.5 shadow-2xs">
+            <div class="grid grid-cols-8 gap-1">
+              ${daysStrip.map(d => {
+                const isSelected = !isLater && d.offset === activeDay.offset;
+                return `
+                  <button
+                    type="button"
+                    onclick="selectUpcomingDay(${d.offset})"
+                    class="flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all ${
+                      isSelected
+                        ? 'bg-gray-900 text-white shadow-xs'
+                        : 'text-gray-600 hover:bg-gray-100'
+                    }"
+                  >
+                    <span class="text-[10px] font-semibold ${isSelected ? 'text-gray-300' : 'text-gray-400'}">${d.label}</span>
+                    <span class="text-xs font-bold mt-0.5">${d.dayNum}</span>
+                    <span class="w-1.5 h-1.5 rounded-full mt-1 ${
+                      d.hasSpecial
+                        ? (isSelected ? 'bg-emerald-400' : 'bg-emerald-500')
+                        : 'bg-transparent'
+                    }"></span>
+                  </button>
+                `;
+              }).join('')}
+
+              <button
+                type="button"
+                onclick="selectUpcomingDay('later')"
+                class="flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all ${
+                  isLater
+                    ? 'bg-gray-900 text-white shadow-xs'
+                    : 'text-gray-600 hover:bg-gray-100'
+                }"
+              >
+                <span class="text-[10px] font-semibold ${isLater ? 'text-gray-300' : 'text-gray-400'}">Later</span>
+                <span class="text-xs font-bold mt-0.5">${laterIntervalTasks.length}</span>
+                <span class="w-1.5 h-1.5 rounded-full mt-1 bg-transparent"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Selected Day or Later View -->
+          ${isLater ? renderLaterTasksSection(laterIntervalTasks, todayKey) : renderSelectedDaySection(activeDay, todayKey)}
+        </div>
+      `;
+    }
+
+    function renderSelectedDaySection(dayObj, todayKey) {
+      const fullDateLabel = dayObj.dateObj.toLocaleDateString('en-US', {
+        weekday: 'long',
+        month: 'short',
+        day: 'numeric'
+      });
+
+      const intervalItems = dayObj.items.filter(x => x.kind === 'interval').map(x => x.task);
+      const routineItems = dayObj.items.filter(x => x.kind === 'routine').map(x => x.task);
+
+      return `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between px-1">
+            <div>
+              <h2 class="text-sm font-bold text-gray-900">${dayObj.offset === 0 ? 'Today · ' : ''}${fullDateLabel}</h2>
+              <p class="text-[11px] text-gray-500 mt-0.5">${dayObj.items.length} scheduled task${dayObj.items.length === 1 ? '' : 's'}</p>
+            </div>
+          </div>
+
+          ${intervalItems.length > 0 ? `
+            <div class="space-y-2">
+              <h3 class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 px-1">Scheduled Chores, Laundry & Upkeep</h3>
+              ${intervalItems.map(task => {
+                const doneToday = isTaskCompletedToday(task, todayKey);
+                return `
+                  <div class="bg-white rounded-2xl p-3.5 border border-gray-200/90 flex items-center justify-between gap-3">
+                    <div class="min-w-0 flex-1">
+                      <div class="text-sm font-semibold text-gray-900">${escapeHtml(task.name)}</div>
+                      <div class="flex items-center gap-1.5 flex-wrap mt-1">
+                        ${getCategoryBadge(task)}
+                        ${getIntervalStatusBadge(task, todayKey, doneToday)}
+                        <span class="text-[11px] text-gray-400">· Every ${task.intervalDays}d · ${getLastDoneText(task, todayKey)}</span>
+                      </div>
+                    </div>
+                    ${!doneToday ? `
+                      <button
+                        type="button"
+                        onclick="completeTaskEarly('${task.id}')"
+                        class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100 shrink-0"
+                      >
+                        ${dayObj.offset === 0 ? 'Complete' : 'Done Early'}
+                      </button>
+                    ` : `<span class="text-xs font-semibold text-emerald-600 px-2">Done</span>`}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
+
+          <div class="space-y-2">
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-gray-500 px-1">Daily & Weekly Rhythm</h3>
+            ${routineItems.length === 0
+              ? `<div class="bg-white rounded-2xl p-4 border border-dashed border-gray-200 text-center text-xs text-gray-400">No routines scheduled</div>`
+              : routineItems.map(task => `
+                <div class="bg-white rounded-2xl px-3.5 py-3 border border-gray-200/80 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-semibold text-gray-800">${escapeHtml(task.name)}</div>
+                    <div class="text-[11px] text-gray-400 mt-0.5">${task.timeBucket === 'evening' ? 'Evening Reset' : 'Morning / Afternoon'}${task.scheduleType === 'weekly' ? ' · Weekly Anchor' : ''}</div>
+                  </div>
+                  ${task.includeInHosting ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700">Hosting</span>` : ''}
+                </div>
+              `).join('')
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLaterTasksSection(tasks, todayKey) {
+      return `
+        <div class="space-y-2.5">
+          <div class="px-1">
+            <h2 class="text-sm font-bold text-gray-900">Beyond This Week (7+ Days Out)</h2>
+            <p class="text-[11px] text-gray-500 mt-0.5">Deep cleans, seasonal maintenance, and multi-week intervals</p>
+          </div>
+          ${tasks.length === 0
+            ? `<div class="bg-white rounded-2xl p-6 border border-dashed border-gray-200 text-center text-xs text-gray-400">No tasks scheduled beyond 7 days</div>`
+            : tasks.map(task => {
+              const daysAway = diffDaysBetweenKeys(todayKey, task.dueDate);
+              return `
+                <div class="bg-white rounded-2xl p-3.5 border border-gray-200/90 flex items-center justify-between gap-3">
+                  <div class="min-w-0 flex-1">
+                    <div class="text-sm font-semibold text-gray-900">${escapeHtml(task.name)}</div>
+                    <div class="flex items-center gap-1.5 flex-wrap mt-1">
+                      ${getCategoryBadge(task)}
+                      <span class="text-[11px] font-medium text-gray-500">In ${daysAway}d (${task.dueDate})</span>
+                      <span class="text-[11px] text-gray-400">· ${getLastDoneText(task, todayKey)}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onclick="completeTaskEarly('${task.id}')"
+                    class="px-3 py-2 rounded-xl bg-gray-100 text-gray-700 text-xs font-semibold hover:bg-gray-200 shrink-0"
+                  >
+                    Done Early
+                  </button>
+                </div>
+              `;
+            }).join('')
+          }
+        </div>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * TAB 3: TASK LIBRARY, SEASONAL PAUSE, FIREBASE SYNC & JSON BACKUP
+     * =========================================================================
+     */
+    function setLibraryFilter(filterKey) {
+      appState.libraryFilter = filterKey;
+      saveState();
+    }
+
+    function simulateNextDay() {
+      appState.simulatedDayOffset = (appState.simulatedDayOffset || 0) + 1;
+      showToast(`Simulated +1 day (${toDateKey(getVirtualNow())})`);
+      saveState();
+    }
+
+    function resetSimulatedDay() {
+      appState.simulatedDayOffset = 0;
+      showToast('Returned to real current date');
+      saveState();
+    }
+
+    function renderLibraryView() {
+      const todayKey = toDateKey(getVirtualNow());
+      const pausedCount = appState.tasks.filter(t => t.paused).length;
+      const filters = [
+        { key: 'all', label: 'All' },
+        { key: 'routine', label: 'Routines' },
+        { key: 'hosting', label: 'Hosting' },
+        { key: 'routine_clean', label: 'Cleaning' },
+        { key: 'laundry', label: 'Laundry' },
+        { key: 'special', label: 'Deep Clean' },
+        { key: 'maintenance', label: 'Maintenance' },
+        { key: 'errands', label: 'Errands' },
+        { key: 'yard', label: 'Yard' },
+        { key: 'paused', label: `Paused (${pausedCount})` }
+      ];
+
+      const filtered = appState.tasks.filter(t => {
+        if (appState.libraryFilter === 'paused') return !!t.paused;
+        if (appState.libraryFilter === 'all') return true;
+        if (appState.libraryFilter === 'hosting') return t.category === 'hosting' || t.includeInHosting;
+        return t.category === appState.libraryFilter;
+      });
+
+      const isCloudLive = !!(cloudSyncRef && cloudSyncRef.isConnected);
+
+      return `
+        <div class="space-y-4">
+          <!-- Category Filter Chips -->
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            ${filters.map(f => {
+              const active = appState.libraryFilter === f.key;
+              return `
+                <button
+                  type="button"
+                  onclick="setLibraryFilter('${f.key}')"
+                  class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${
+                    active
+                      ? 'bg-gray-900 text-white border-gray-900'
+                      : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+                  }"
+                >${f.label}</button>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Task List -->
+          <div class="space-y-2">
+            ${filtered.length === 0
+              ? `<div class="bg-white rounded-2xl p-6 border border-dashed border-gray-200 text-center text-xs text-gray-400">No tasks in this category yet. Tap + to add one.</div>`
+              : filtered.map(task => `
+                <div class="bg-white rounded-2xl p-3.5 border ${task.paused ? 'border-amber-200/80 bg-amber-50/20 opacity-80' : 'border-gray-200/90'} flex items-center justify-between gap-3">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-sm font-semibold ${task.paused ? 'text-gray-500' : 'text-gray-900'}">${escapeHtml(task.name)}</span>
+                      ${task.paused
+                        ? `<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Paused</span>`
+                        : ''}
+                      ${task.includeInHosting && task.category !== 'hosting'
+                        ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">+ Hosting</span>`
+                        : ''}
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-wrap mt-1">
+                      ${getCategoryBadge(task)}
+                      <span class="text-[11px] text-gray-500">
+                        ${task.category === 'routine'
+                          ? (task.scheduleType === 'weekly' ? 'Weekly' : 'Daily')
+                          : task.category === 'hosting'
+                            ? 'On Hosting Toggle'
+                            : `Every ${task.intervalDays}d`}
+                      </span>
+                      <span class="text-[11px] text-gray-400">· ${getLastDoneText(task, todayKey)}</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onclick="toggleTaskPaused('${task.id}', event)"
+                      class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-colors ${
+                        task.paused
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+                      }"
+                      title="${task.paused ? 'Resume seasonal task' : 'Pause seasonal task'}"
+                    >
+                      ${task.paused ? 'Resume' : 'Pause'}
+                    </button>
+                    <button
+                      type="button"
+                      onclick="openTaskModal('${task.id}')"
+                      class="p-2 rounded-xl text-gray-500 hover:text-gray-900 hover:bg-gray-100"
+                      title="Edit task"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      onclick="confirmDeleteTask('${task.id}')"
+                      class="p-2 rounded-xl text-gray-400 hover:text-red-600 hover:bg-red-50"
+                      title="Delete task"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              `).join('')
+            }
+          </div>
+
+          <!-- Firebase Real-Time Sync Status Card -->
+          <div class="bg-white rounded-2xl p-4 border border-gray-200/90 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-gray-700">Household Sync & Pixel Alerts</h3>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                isCloudLive ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'
+              }">
+                ${isCloudLive ? 'Connected' : 'Local Preview'}
+              </span>
+            </div>
+            <p class="text-[11px] text-gray-500 leading-relaxed">
+              ${isCloudLive
+                ? 'Real-time Firestore sync is active. Changes sync immediately across both devices.'
+                : 'Running in local preview mode. Paste your Firebase config in index.html when uploading to GitHub Pages for live two-device sync.'}
+            </p>
+            <div class="pt-1 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onclick="requestPixelNotifications()"
+                class="px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold hover:bg-indigo-100"
+              >
+                ${getNotificationButtonLabel()}
+              </button>
+              <button
+                type="button"
+                onclick="sendTestNotification()"
+                class="px-3 py-2 rounded-xl border border-gray-200 text-gray-600 text-xs font-semibold hover:bg-gray-50"
+              >
+                Test Alert
+              </button>
+            </div>
+          </div>
+
+          <!-- Tools: Day Rollover Simulator & Backup -->
+          <div class="bg-white rounded-2xl p-4 border border-gray-200/90 space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-gray-700">Backup & Testing Tools</h3>
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onclick="simulateNextDay()"
+                class="px-3 py-2 rounded-xl bg-purple-50 text-purple-700 border border-purple-200 text-xs font-semibold hover:bg-purple-100"
+              >
+                Simulate +1 Day
+              </button>
+              ${appState.simulatedDayOffset > 0 ? `
+                <button
+                  type="button"
+                  onclick="resetSimulatedDay()"
+                  class="px-3 py-2 rounded-xl bg-gray-100 text-gray-700 text-xs font-semibold hover:bg-gray-200"
+                >
+                  Reset Date
+                </button>
+              ` : ''}
+              <button
+                type="button"
+                onclick="exportTasksJson()"
+                class="px-3 py-2 rounded-xl border border-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-50"
+              >
+                Export JSON
+              </button>
+              <button
+                type="button"
+                onclick="openPasteJsonModal()"
+                class="px-3 py-2 rounded-xl border border-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-50"
+              >
+                Paste JSON
+              </button>
+              <label class="px-3 py-2 rounded-xl border border-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-50 cursor-pointer">
+                Upload JSON
+                <input type="file" accept=".json,application/json" onchange="handleJsonFileUpload(event)" class="hidden" />
+              </label>
+            </div>
+            <div class="pt-2 border-t border-gray-100 flex items-center gap-3">
+              <button
+                type="button"
+                onclick="confirmClearAllTasks()"
+                class="text-[11px] font-semibold text-red-500 hover:text-red-700"
+              >
+                Clear All Tasks
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * ADD / EDIT TASK MODAL HANDLERS
+     * =========================================================================
+     */
+    function openTaskModal(taskId = null) {
+      const modal = document.getElementById('taskModal');
+      const titleEl = document.getElementById('modalTitle');
+      const editIdInput = document.getElementById('editTaskId');
+      const nameInput = document.getElementById('taskNameInput');
+      const catInput = document.getElementById('taskCategoryInput');
+      const laundrySubInput = document.getElementById('laundrySubInput');
+      const intervalInput = document.getElementById('intervalDaysInput');
+      const firstDueInput = document.getElementById('firstDueInput');
+      const hostingIncludeInput = document.getElementById('includeInHostingInput');
+      const notesInput = document.getElementById('taskNotesInput');
+
+      if (taskId) {
+        const task = appState.tasks.find(t => t.id === taskId);
+        if (!task) return;
+        titleEl.textContent = 'Edit Task';
+        editIdInput.value = task.id;
+        nameInput.value = task.name || '';
+        catInput.value = ['routine_clean', 'errands', 'yard'].includes(task.category) ? 'special' : task.category;
+        laundrySubInput.value = task.laundrySub || '';
+        intervalInput.value = task.intervalDays || 7;
+        firstDueInput.value = '0';
+        hostingIncludeInput.checked = !!task.includeInHosting;
+        notesInput.value = task.notes || '';
+
+        const bucketRadio = document.querySelector(`input[name="timeBucket"][value="${task.timeBucket || 'morning'}"]`);
+        if (bucketRadio) bucketRadio.checked = true;
+
+        formScheduleType = task.scheduleType || 'daily';
+        formSelectedDays = Array.isArray(task.daysOfWeek) ? [...task.daysOfWeek] : [];
+
+        const claimRadio = document.querySelector(`input[name="defaultClaim"][value="${task.defaultClaim || ''}"]`);
+        if (claimRadio) claimRadio.checked = true;
+      } else {
+        titleEl.textContent = 'New Task';
+        editIdInput.value = '';
+        nameInput.value = '';
+        catInput.value = 'routine';
+        laundrySubInput.value = '';
+        intervalInput.value = 7;
+        firstDueInput.value = '0';
+        hostingIncludeInput.checked = false;
+        notesInput.value = '';
+        formScheduleType = 'daily';
+        formSelectedDays = [];
+        const defaultBucket = document.querySelector('input[name="timeBucket"][value="morning"]');
+        if (defaultBucket) defaultBucket.checked = true;
+        const defaultClaim = document.querySelector('input[name="defaultClaim"][value=""]');
+        if (defaultClaim) defaultClaim.checked = true;
+      }
+
+      handleCategoryChange();
+      updateScheduleUI();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTaskModal() {
+      const modal = document.getElementById('taskModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleCategoryChange() {
+      const cat = document.getElementById('taskCategoryInput').value;
+      const secRoutine = document.getElementById('sectionRoutine');
+      const secHosting = document.getElementById('sectionHosting');
+      const secLaundry = document.getElementById('sectionLaundry');
+      const secInterval = document.getElementById('sectionInterval');
+      const hostingIncludeWrap = document.getElementById('hostingIncludeWrap');
+
+      secRoutine.classList.toggle('hidden', cat !== 'routine');
+      secHosting.classList.toggle('hidden', cat !== 'hosting');
+      secLaundry.classList.toggle('hidden', cat !== 'laundry');
+      secInterval.classList.toggle('hidden', !['laundry', 'special', 'maintenance'].includes(cat));
+      hostingIncludeWrap.classList.toggle('hidden', cat === 'hosting');
+    }
+
+    function setScheduleType(type) {
+      formScheduleType = type;
+      updateScheduleUI();
+    }
+
+    function toggleDayPill(dayIdx) {
+      if (formSelectedDays.includes(dayIdx)) {
+        formSelectedDays = formSelectedDays.filter(d => d !== dayIdx);
+      } else {
+        formSelectedDays.push(dayIdx);
+      }
+      updateScheduleUI();
+    }
+
+    function updateScheduleUI() {
+      const dailyBtn = document.getElementById('schedDailyBtn');
+      const weeklyBtn = document.getElementById('schedWeeklyBtn');
+      const dayWrap = document.getElementById('dayPickerWrap');
+
+      if (formScheduleType === 'daily') {
+        dailyBtn.className = 'py-2 px-3 rounded-xl border border-gray-900 bg-gray-900 text-white text-xs font-semibold transition-all';
+        weeklyBtn.className = 'py-2 px-3 rounded-xl border border-gray-200 bg-white text-gray-600 text-xs font-semibold transition-all';
+        dayWrap.classList.add('hidden');
+      } else {
+        weeklyBtn.className = 'py-2 px-3 rounded-xl border border-gray-900 bg-gray-900 text-white text-xs font-semibold transition-all';
+        dailyBtn.className = 'py-2 px-3 rounded-xl border border-gray-200 bg-white text-gray-600 text-xs font-semibold transition-all';
+        dayWrap.classList.remove('hidden');
+      }
+
+      document.querySelectorAll('.day-pill').forEach(btn => {
+        const d = Number(btn.getAttribute('data-day'));
+        const active = formSelectedDays.includes(d);
+        btn.className = `day-pill py-2 rounded-lg border text-xs font-semibold ${
+          active ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-600'
+        }`;
+      });
+    }
+
+    function setLaundrySub(label) {
+      document.getElementById('laundrySubInput').value = label;
+    }
+
+    function setIntervalPreset(days) {
+      document.getElementById('intervalDaysInput').value = days;
+    }
+
+    function saveTaskForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editTaskId').value;
+      const name = document.getElementById('taskNameInput').value.trim();
+      if (!name) return;
+
+      const selectedCat = document.getElementById('taskCategoryInput').value;
+      const existing = editId ? appState.tasks.find(t => t.id === editId) : null;
+      const category = (existing && ['routine_clean', 'errands', 'yard'].includes(existing.category) && selectedCat === 'special')
+        ? existing.category
+        : selectedCat;
+
+      const timeBucket = (document.querySelector('input[name="timeBucket"]:checked') || {}).value || 'morning';
+      const defaultClaim = (document.querySelector('input[name="defaultClaim"]:checked') || {}).value || null;
+      const intervalDays = Math.max(1, parseInt(document.getElementById('intervalDaysInput').value, 10) || 7);
+      const firstDueOption = document.getElementById('firstDueInput').value;
+      const laundrySub = document.getElementById('laundrySubInput').value.trim();
+      const includeInHosting = category !== 'hosting' && document.getElementById('includeInHostingInput').checked;
+      const notes = document.getElementById('taskNotesInput').value.trim();
+
+      const todayKey = toDateKey(getVirtualNow());
+      let dueDate = existing ? existing.dueDate : todayKey;
+      if (!existing || firstDueOption !== '0') {
+        if (firstDueOption === '1') dueDate = addDaysToKey(todayKey, 1);
+        else if (firstDueOption === 'interval') dueDate = addDaysToKey(todayKey, intervalDays);
+        else dueDate = todayKey;
+      }
+
+      const taskObj = {
+        id: existing ? existing.id : 'task_' + Date.now(),
+        name,
+        category,
+        timeBucket,
+        scheduleType: category === 'routine' ? formScheduleType : 'interval',
+        daysOfWeek: category === 'routine' && formScheduleType === 'weekly'
+          ? (formSelectedDays.length > 0 ? [...formSelectedDays] : [getVirtualNow().getDay()])
+          : [],
+        laundrySub: category === 'laundry' ? laundrySub : '',
+        intervalDays,
+        dueDate,
+        lastCompletedDate: existing ? existing.lastCompletedDate : null,
+        completedBy: existing ? existing.completedBy : null,
+        claimedBy: existing ? existing.claimedBy : defaultClaim,
+        defaultClaim,
+        includeInHosting,
+        paused: existing ? !!existing.paused : false,
+        notes
+      };
+
+      if (existing) {
+        const idx = appState.tasks.findIndex(t => t.id === existing.id);
+        if (idx !== -1) appState.tasks[idx] = taskObj;
+        showToast('Task updated');
+      } else {
+        appState.tasks.push(taskObj);
+        showToast('Task added');
+      }
+
+      closeTaskModal();
+      saveState();
+    }
+
+    /**
+     * =========================================================================
+     * CONFIRM DIALOGS & JSON IMPORT / EXPORT
+     * =========================================================================
+     */
+    function openConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      const okBtn = document.getElementById('confirmOkBtn');
+      const cancelBtn = document.getElementById('confirmCancelBtn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+      cancelBtn.onclick = cleanup;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function confirmDeleteTask(taskId) {
+      const task = appState.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      openConfirmModal('Delete Task', `Remove "${task.name}" from your library?`, () => {
+        appState.tasks = appState.tasks.filter(t => t.id !== taskId);
+        showToast('Task deleted');
+        saveState();
+      });
+    }
+
+    function confirmResetBaseline() {
+      openConfirmModal(
+        'Restore Baseline Tasks',
+        'Replace current tasks with the default 30-task household baseline?',
+        () => {
+          appState.tasks = JSON.parse(JSON.stringify(BASELINE_TASKS));
+          showToast('Baseline tasks restored');
+          saveState();
+        }
+      );
+    }
+
+    function confirmClearAllTasks() {
+      openConfirmModal(
+        'Clear All Tasks',
+        'Remove all tasks so you can start from a clean slate?',
+        () => {
+          appState.tasks = [];
+          showToast('All tasks cleared');
+          saveState();
+        }
+      );
+    }
+
+    function exportTasksJson() {
+      const payload = JSON.stringify({ exportedAt: new Date().toISOString(), tasks: appState.tasks }, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `homerhythm-tasks-${toDateKey(getVirtualNow())}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported JSON backup');
+    }
+
+    function openPasteJsonModal() {
+      document.getElementById('pasteJsonInput').value = '';
+      const modal = document.getElementById('pasteJsonModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePasteJsonModal() {
+      const modal = document.getElementById('pasteJsonModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function normalizeImportedTasks(rawJsonText) {
+      const parsed = JSON.parse(rawJsonText);
+      const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.tasks) ? parsed.tasks : null);
+      if (!list) throw new Error('Invalid JSON structure');
+
+      const todayKey = toDateKey(getVirtualNow());
+      const catMap = {
+        'daily routine': 'routine',
+        'weekly routine': 'routine',
+        'routine': 'routine',
+        'hosting': 'hosting',
+        'hosting prep': 'hosting',
+        'routine cleaning': 'routine_clean',
+        'routine_clean': 'routine_clean',
+        'laundry': 'laundry',
+        'deep clean': 'special',
+        'special': 'special',
+        'house maintenance': 'maintenance',
+        'maintenance': 'maintenance',
+        'errands': 'errands',
+        'yard & exterior': 'yard',
+        'yard': 'yard'
+      };
+
+      return list.map((item, idx) => {
+        const rawCat = String(item.category || 'routine').toLowerCase().trim();
+        const mappedCat = catMap[rawCat] || 'routine';
+        const cadence = String(item.cadenceType || item.scheduleType || '').toLowerCase();
+        const schedType = mappedCat === 'routine'
+          ? (cadence === 'weekly' ? 'weekly' : 'daily')
+          : 'interval';
+
+        return {
+          id: item.id || `imp_${Date.now()}_${idx}`,
+          name: String(item.name || item.title || 'Untitled Task'),
+          category: mappedCat,
+          timeBucket: item.timeBucket || item.bucket || 'morning',
+          scheduleType: schedType,
+          daysOfWeek: Array.isArray(item.daysOfWeek) ? item.daysOfWeek : [],
+          laundrySub: item.laundrySub || '',
+          intervalDays: Number(item.intervalDays) || 7,
+          dueDate: item.dueDate || item.nextDue || todayKey,
+          lastCompletedDate: item.lastCompletedDate || item.lastCompleted || null,
+          completedBy: item.completedBy || null,
+          claimedBy: item.claimedBy || null,
+          defaultClaim: item.defaultClaim || null,
+          includeInHosting: Boolean(item.includeInHosting),
+          paused: Boolean(item.paused),
+          notes: item.notes || ''
+        };
+      });
+    }
+
+    function processPastedJson() {
+      const raw = document.getElementById('pasteJsonInput').value.trim();
+      if (!raw) return;
+      try {
+        const imported = normalizeImportedTasks(raw);
+        appState.tasks = imported;
+        closePasteJsonModal();
+        showToast(`Imported ${imported.length} tasks`);
+        saveState();
+      } catch (err) {
+        showToast('Invalid JSON format');
+      }
+    }
+
+    function handleJsonFileUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = normalizeImportedTasks(String(reader.result || ''));
+          appState.tasks = imported;
+          showToast(`Loaded ${imported.length} tasks from file`);
+          saveState();
+        } catch (err) {
+          showToast('Could not parse JSON file');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    /**
+     * =========================================================================
+     * MAIN RENDER ORCHESTRATOR
+     * =========================================================================
+     */
+    function renderApp() {
+      const now = getVirtualNow();
+      const todayKey = toDateKey(now);
+
+      // 1. Header Title & Date
+      const tabTitles = { today: 'Today', upcoming: 'Upcoming Week', library: 'Task Library' };
+      document.getElementById('headerTitle').textContent = tabTitles[appState.activeTab] || 'Today';
+      document.getElementById('headerDate').textContent = now.toLocaleDateString('en-US', {
+        weekday: 'long',
+        month: 'short',
+        day: 'numeric'
+      });
+
+      const simBadge = document.getElementById('simBadge');
+      if (appState.simulatedDayOffset > 0) {
+        simBadge.textContent = `+${appState.simulatedDayOffset}d Sim`;
+        simBadge.classList.remove('hidden');
+      } else {
+        simBadge.classList.add('hidden');
+      }
+
+      // 2. Active User Switcher
+      const userBtn = document.getElementById('userSwitchBtn');
+      const userAvatar = document.getElementById('userAvatar');
+      const userNameLabel = document.getElementById('userNameLabel');
+      const isPartnerA = appState.activeUser === 'Partner A';
+      userBtn.className = `flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border transition-all active:scale-95 min-h-[38px] ${
+        isPartnerA
+          ? 'bg-indigo-50 border-indigo-200 text-indigo-800'
+          : 'bg-teal-50 border-teal-200 text-teal-800'
+      }`;
+      userAvatar.className = `w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold text-white ${
+        isPartnerA ? 'bg-indigo-600' : 'bg-teal-600'
+      }`;
+      userAvatar.textContent = isPartnerA ? 'A' : 'B';
+      userNameLabel.textContent = appState.activeUser;
+
+      // 3. Hosting Mode Bar
+      const hostingBar = document.getElementById('hostingBar');
+      const hostingIconWrap = document.getElementById('hostingIconWrap');
+      const hostingStatusText = document.getElementById('hostingStatusText');
+      const hostingSubtext = document.getElementById('hostingSubtext');
+      const hostingToggleBtn = document.getElementById('hostingToggleBtn');
+      const hostingToggleKnob = document.getElementById('hostingToggleKnob');
+
+      if (appState.hostingMode) {
+        hostingBar.className = 'mt-3 flex items-center justify-between px-3 py-2 rounded-xl border border-amber-300 bg-amber-50/90 transition-colors';
+        hostingIconWrap.className = 'w-7 h-7 rounded-lg flex items-center justify-center bg-amber-200/80 text-amber-800';
+        hostingStatusText.className = 'text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded bg-amber-500 text-white';
+        hostingStatusText.textContent = 'ON';
+        hostingSubtext.textContent = 'Pre-Hosting Prep checklist active below';
+        hostingToggleBtn.setAttribute('aria-checked', 'true');
+        hostingToggleBtn.className = 'relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-amber-500 transition-colors duration-200 ease-in-out focus:outline-none';
+        hostingToggleKnob.className = 'pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-5';
+      } else {
+        hostingBar.className = 'mt-3 flex items-center justify-between px-3 py-2 rounded-xl border border-gray-200 bg-gray-50/70 transition-colors';
+        hostingIconWrap.className = 'w-7 h-7 rounded-lg flex items-center justify-center bg-gray-100 text-gray-500';
+        hostingStatusText.className = 'text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded bg-gray-200 text-gray-600';
+        hostingStatusText.textContent = 'OFF';
+        hostingSubtext.textContent = 'Toggle on when company is coming over';
+        hostingToggleBtn.setAttribute('aria-checked', 'false');
+        hostingToggleBtn.className = 'relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-gray-200 transition-colors duration-200 ease-in-out focus:outline-none';
+        hostingToggleKnob.className = 'pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-0';
+      }
+
+      // 4. Nav Tabs & Badges
+      const { hostingTasks, morningTasks, eveningTasks, dueIntervalTasks } = getTodayBuckets(now, todayKey);
+      const allToday = [...hostingTasks, ...morningTasks, ...eveningTasks, ...dueIntervalTasks];
+      const remainingToday = allToday.filter(t => !isTaskCompletedToday(t, todayKey)).length;
+
+      const todayBadge = document.getElementById('todayBadge');
+      if (remainingToday > 0) {
+        todayBadge.textContent = remainingToday;
+        todayBadge.classList.remove('hidden');
+      } else {
+        todayBadge.classList.add('hidden');
+      }
+
+      const seventhKey = addDaysToKey(todayKey, 6);
+      const upcomingDueCount = appState.tasks.filter(t =>
+        !t.paused && isIntervalCategory(t.category) && t.dueDate && t.dueDate <= seventhKey && t.lastCompletedDate !== todayKey
+      ).length;
+      const upcomingBadge = document.getElementById('upcomingBadge');
+      if (upcomingDueCount > 0) {
+        upcomingBadge.textContent = upcomingDueCount;
+        upcomingBadge.classList.remove('hidden');
+      } else {
+        upcomingBadge.classList.add('hidden');
+      }
+
+      ['today', 'upcoming', 'library'].forEach(tab => {
+        const btn = document.getElementById(`nav-${tab}`);
+        if (!btn) return;
+        const active = appState.activeTab === tab;
+        btn.className = `nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-xs font-semibold transition-colors min-h-[52px] ${
+          active ? 'bg-gray-900 text-white' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-100'
+        }`;
+      });
+
+      // 5. Render Active Tab Body
+      const mainEl = document.getElementById('mainContent');
+      if (appState.activeTab === 'today') {
+        mainEl.innerHTML = renderTodayView(now, todayKey);
+      } else if (appState.activeTab === 'upcoming') {
+        mainEl.innerHTML = renderUpcomingView(now, todayKey);
+      } else {
+        mainEl.innerHTML = renderLibraryView();
+      }
+    }
+
+    // Boot application
+    window.renderApp = renderApp;
+    window.addEventListener('DOMContentLoaded', () => {
+      renderApp();
+    });
+  </script>
+
+  <!-- Firebase Firestore Real-Time Sync Adapter -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    async function initCloudSync() {
+      try {
+        // Uses environment config if present, or your GitHub Pages Firebase config object below
+        const manualFirebaseConfig = null; // <-- STEP 2: Paste your Firebase config object here for GitHub Pages
+        const rawConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : manualFirebaseConfig;
+        if (!rawConfig || !rawConfig.apiKey) return;
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'homerhythm-household';
+        const app = initializeApp(rawConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        if (!auth.currentUser) return;
+
+        // Public shared household path following strict /artifacts/{appId}/public/data/{collection} rule
+        const householdDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'household_state', 'shared');
+
+        const syncAdapter = {
+          isConnected: true,
+          pushState: async (stateToSave) => {
+            const targetState = stateToSave || window.appState;
+            if (!targetState) return;
+            try {
+              await setDoc(householdDocRef, {
+                hostingMode: !!targetState.hostingMode,
+                hostingSessionId: targetState.hostingSessionId || null,
+                recentActivity: targetState.recentActivity || null,
+                tasksJson: JSON.stringify(targetState.tasks || []),
+                updatedAt: Date.now()
+              }, { merge: true });
+            } catch (err) {
+              console.error('Cloud push error:', err);
+            }
+          }
+        };
+
+        window.cloudSyncRef = syncAdapter;
+
+        onSnapshot(
+          householdDocRef,
+          (snap) => {
+            if (!snap.exists()) {
+              if (window.appState) {
+                syncAdapter.pushState(window.appState);
+              }
+              return;
+            }
+            const data = snap.data();
+            if (!data || !data.tasksJson || !window.appState) return;
+
+            window.isApplyingRemoteSnapshot = true;
+            try {
+              const remoteTasks = JSON.parse(data.tasksJson);
+              if (Array.isArray(remoteTasks)) {
+                window.appState.tasks = remoteTasks;
+              }
+              if (typeof data.hostingMode === 'boolean') {
+                window.appState.hostingMode = data.hostingMode;
+              }
+              if ('hostingSessionId' in data) {
+                window.appState.hostingSessionId = data.hostingSessionId;
+              }
+              if (data.recentActivity) {
+                window.appState.recentActivity = data.recentActivity;
+                if (typeof window.triggerPartnerNotification === 'function') {
+                  window.triggerPartnerNotification(data.recentActivity);
+                }
+              }
+              localStorage.setItem('homerhythm_state_v3', JSON.stringify(window.appState));
+              if (typeof window.renderApp === 'function') {
+                window.renderApp();
+              }
+            } finally {
+              window.isApplyingRemoteSnapshot = false;
+            }
+          },
+          (error) => {
+            console.error('Firestore listener error:', error);
+          }
+        );
+
+        if (typeof window.renderApp === 'function') {
+          window.renderApp();
+        }
+      } catch (err) {
+        console.warn('Cloud sync skipped (running local mode):', err.message);
+      }
+    }
+
+    initCloudSync();
+  </script>
+</body>
+</html>
