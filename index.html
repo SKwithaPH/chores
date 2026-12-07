@@ -6,7 +6,78 @@
   <meta name="theme-color" content="#111827" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="application-name" content="HomeRhythm" />
+  <link id="pwaManifestLink" rel="manifest" href="" />
+  <link id="pwaIconLink" rel="icon" type="image/png" href="" />
+  <link id="pwaAppleIconLink" rel="apple-touch-icon" href="" />
   <title>HomeRhythm — Household Scheduler</title>
+  <script>
+    // Dynamically generate valid PNG app icons & Web App Manifest so Android Chrome
+    // offers full-screen "Install app" instead of a browser shortcut in a single-file setup.
+    (function setupSingleFilePWA() {
+      try {
+        function makePngIcon(size) {
+          const c = document.createElement('canvas');
+          c.width = size;
+          c.height = size;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#111827';
+          ctx.fillRect(0, 0, size, size);
+
+          // Subtle emerald accent badge
+          ctx.fillStyle = '#10B981';
+          ctx.beginPath();
+          ctx.arc(size * 0.74, size * 0.28, size * 0.1, 0, Math.PI * 2);
+          ctx.fill();
+
+          // House roof & body
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = Math.max(4, size * 0.065);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(size * 0.24, size * 0.48);
+          ctx.lineTo(size * 0.5, size * 0.26);
+          ctx.lineTo(size * 0.76, size * 0.48);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(size * 0.32, size * 0.44);
+          ctx.lineTo(size * 0.32, size * 0.74);
+          ctx.lineTo(size * 0.68, size * 0.74);
+          ctx.lineTo(size * 0.68, size * 0.44);
+          ctx.stroke();
+
+          return c.toDataURL('image/png');
+        }
+
+        const icon192 = makePngIcon(192);
+        const icon512 = makePngIcon(512);
+        document.getElementById('pwaIconLink').href = icon192;
+        document.getElementById('pwaAppleIconLink').href = icon192;
+
+        const manifest = {
+          name: 'HomeRhythm',
+          short_name: 'HomeRhythm',
+          description: 'Shared household routines, hosting prep, and maintenance scheduler',
+          start_url: window.location.href,
+          scope: window.location.origin + window.location.pathname.replace(/[^/]*$/, ''),
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#F8F9FA',
+          theme_color: '#111827',
+          icons: [
+            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        document.getElementById('pwaManifestLink').href = URL.createObjectURL(manifestBlob);
+      } catch (e) {
+        console.warn('PWA manifest setup skipped:', e);
+      }
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2257,3 +2328,4 @@
   </script>
 </body>
 </html>
+   * Paste your `firebaseConfig` object into `const manualFirebaseConfig = null;` near the bottom of `index.html`, push to GitHub Pages, sign in on each Pixel, and import your private JSON!
