@@ -1341,12 +1341,18 @@
 
       const morningTasks = appState.tasks.filter(t => {
         if (t.paused || t.category !== 'routine' || (t.timeBucket || 'morning') !== 'morning') return false;
-        if (isWeeklyAlreadyDoneThisCycle(t, todayKey)) return false;
+        if (t.scheduleType === 'weekly') return false;
         return isRoutineScheduledForDate(t, now);
       });
 
       const eveningTasks = appState.tasks.filter(t => {
         if (t.paused || t.category !== 'routine' || t.timeBucket !== 'evening') return false;
+        if (t.scheduleType === 'weekly') return false;
+        return isRoutineScheduledForDate(t, now);
+      });
+
+      const weeklyRoutineTasks = appState.tasks.filter(t => {
+        if (t.paused || t.category !== 'routine' || t.scheduleType !== 'weekly') return false;
         if (isWeeklyAlreadyDoneThisCycle(t, todayKey)) return false;
         return isRoutineScheduledForDate(t, now);
       });
@@ -1356,7 +1362,7 @@
         return t.dueDate <= todayKey || t.lastCompletedDate === todayKey;
       });
 
-      return { hostingTasks, morningTasks, eveningTasks, dueIntervalTasks };
+      return { hostingTasks, morningTasks, eveningTasks, dueIntervalTasks: [...weeklyRoutineTasks, ...dueIntervalTasks] };
     }
 
     function renderTodayView(now, todayKey) {
@@ -1401,8 +1407,8 @@
 
           ${dueIntervalTasks.length > 0 ? renderCollapsibleBucket(
             'due_today',
-            'Due Today & Maintenance',
-            'Laundry, cleaning, and scheduled upkeep',
+            'Today’s Focus & Upkeep',
+            'Day-specific tasks, laundry, cleaning & maintenance',
             dueIntervalTasks,
             todayKey,
             { accentText: 'text-indigo-700', badgeCls: 'bg-indigo-100 text-indigo-800', showMeta: true }
@@ -1410,8 +1416,8 @@
 
           ${renderCollapsibleBucket(
             'morning',
-            'Morning / Afternoon',
-            'Before naptime & daytime anchors',
+            'Daily Morning / Afternoon',
+            'Everyday daytime anchors',
             morningTasks,
             todayKey,
             { showMeta: false }
@@ -1419,8 +1425,8 @@
 
           ${renderCollapsibleBucket(
             'evening',
-            'Evening Reset',
-            'Kitchen shutdown & bedtime cleanup',
+            'Daily Evening Reset',
+            'Everyday kitchen & bedtime cleanup',
             eveningTasks,
             todayKey,
             { showMeta: false }
@@ -1567,7 +1573,9 @@
       });
 
       const intervalItems = dayObj.items.filter(x => x.kind === 'interval').map(x => x.task);
-      const routineItems = dayObj.items.filter(x => x.kind === 'routine').map(x => x.task);
+      const weeklyRoutineItems = dayObj.items.filter(x => x.kind === 'routine' && x.task.scheduleType === 'weekly').map(x => x.task);
+      const routineItems = dayObj.items.filter(x => x.kind === 'routine' && x.task.scheduleType !== 'weekly').map(x => x.task);
+      const daySpecificItems = [...weeklyRoutineItems, ...intervalItems];
       const hostingPrepItems = dayObj.isHostingDay
         ? appState.tasks.filter(t => !t.paused && (t.category === 'hosting' || t.includeInHosting))
         : [];
@@ -1596,19 +1604,19 @@
             </div>
           ` : ''}
 
-          ${intervalItems.length > 0 ? `
+          ${daySpecificItems.length > 0 ? `
             <div class="space-y-2">
               <h3 class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 px-1">Scheduled For This Day</h3>
-              ${intervalItems.map(task => `
+              ${daySpecificItems.map(task => `
                 <div class="bg-white rounded-2xl px-3.5 py-3 border border-indigo-200/80 flex items-center justify-between gap-2">
                   <div>
                     <div class="text-xs font-semibold text-gray-900">${escapeHtml(task.name)}</div>
                     <div class="flex items-center gap-1.5 mt-1">
                       ${getCategoryBadge(task)}
-                      <span class="text-[11px] text-gray-400">· ${getLastDoneText(task, todayKey)}</span>
+                      ${isIntervalCategory(task.category) ? `<span class="text-[11px] text-gray-400">· ${getLastDoneText(task, todayKey)}</span>` : ''}
                     </div>
                   </div>
-                  ${dayObj.offset > 0 ? `
+                  ${dayObj.offset > 0 && isIntervalCategory(task.category) ? `
                     <button
                       type="button"
                       onclick="completeTaskEarly('${task.id}')"
@@ -1624,7 +1632,7 @@
 
           ${routineItems.length > 0 ? `
             <div class="space-y-2">
-              <h3 class="text-[11px] font-bold uppercase tracking-wider text-gray-500 px-1">Daily & Weekly Rhythm</h3>
+              <h3 class="text-[11px] font-bold uppercase tracking-wider text-gray-500 px-1">Daily Rhythm</h3>
               ${routineItems.map(task => `
                 <div class="bg-white rounded-2xl px-3.5 py-2.5 border border-gray-200/80 flex items-center justify-between">
                   <span class="text-xs font-medium text-gray-800">${escapeHtml(task.name)}</span>
