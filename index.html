@@ -244,24 +244,35 @@
             <div class="text-xs font-semibold text-gray-800 flex items-center gap-1.5">
               Hosting Mode
               <span id="hostingStatusText" class="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded bg-gray-200 text-gray-600">OFF</span>
+              <span id="hostingScheduleChip" class="hidden text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Scheduled</span>
             </div>
             <p id="hostingSubtext" class="text-[11px] text-gray-500">Toggle on when company is coming over</p>
           </div>
         </div>
 
-        <!-- Toggle Switch -->
-        <button
-          id="hostingToggleBtn"
-          onclick="toggleHostingMode()"
-          role="switch"
-          aria-checked="false"
-          class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-gray-200 transition-colors duration-200 ease-in-out focus:outline-none"
-        >
-          <span
-            id="hostingToggleKnob"
-            class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-0"
-          ></span>
-        </button>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="openHostingScheduleModal()"
+            class="px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-[11px] font-semibold text-gray-700 hover:bg-gray-100 transition-colors"
+          >
+            Schedule
+          </button>
+
+          <!-- Toggle Switch -->
+          <button
+            id="hostingToggleBtn"
+            onclick="toggleHostingMode()"
+            role="switch"
+            aria-checked="false"
+            class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-gray-200 transition-colors duration-200 ease-in-out focus:outline-none"
+          >
+            <span
+              id="hostingToggleKnob"
+              class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-0"
+            ></span>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -568,6 +579,69 @@
     </div>
   </div>
 
+  <!-- Hosting Schedule Modal -->
+  <div id="hostingScheduleModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/40 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl border border-gray-200 p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-gray-900">Hosting Mode Schedule</h3>
+          <p class="text-[11px] text-gray-500 mt-0.5">Auto-activate Hosting Mode on recurring days or specific dates</p>
+        </div>
+        <button type="button" onclick="closeHostingScheduleModal()" class="p-2 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Recurring Days of Week -->
+      <div class="space-y-2">
+        <label class="block text-xs font-semibold text-gray-700">Recurring Hosting Days (Every Week)</label>
+        <div class="grid grid-cols-7 gap-1">
+          <button type="button" data-hday="0" onclick="toggleHostingRecurringDay(0)" class="host-day-pill py-2.5 rounded-xl border text-xs font-semibold">Sun</button>
+          <button type="button" data-hday="1" onclick="toggleHostingRecurringDay(1)" class="host-day-pill py-2.5 rounded-xl border text-xs font-semibold">Mon</button>
+          <button type="button" data-hday="2" onclick="toggleHostingRecurringDay(2)" class="host-day-pill py-2.5 rounded-xl border text-xs font-semibold">Tue</button>
+          <button type="button" data-hday="3" onclick="toggleHostingRecurringDay(3)" class="host-day-pill py-2.5 rounded-xl border text-xs font-semibold">Wed</button>
+          <button type="button" data-hday="4" onclick="toggleHostingRecurringDay(4)" class="host-day-pill py-2.5 rounded-xl border text-xs font-semibold">Thu</button>
+          <button type="button" data-hday="5" onclick="toggleHostingRecurringDay(5)" class="host-day-pill py-2.5 rounded-xl border text-xs font-semibold">Fri</button>
+          <button type="button" data-hday="6" onclick="toggleHostingRecurringDay(6)" class="host-day-pill py-2.5 rounded-xl border text-xs font-semibold">Sat</button>
+        </div>
+      </div>
+
+      <!-- Specific Upcoming Dates -->
+      <div class="space-y-2 pt-1">
+        <label class="block text-xs font-semibold text-gray-700">Specific Hosting Dates</label>
+        <div class="flex items-center gap-2">
+          <input
+            type="date"
+            id="hostingNewDateInput"
+            class="flex-1 px-3 py-2 rounded-xl border border-gray-300 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-gray-900"
+          />
+          <button
+            type="button"
+            onclick="addHostingSpecificDate()"
+            class="px-4 py-2 rounded-xl bg-amber-500 text-white text-xs font-semibold hover:bg-amber-600"
+          >
+            Add Date
+          </button>
+        </div>
+        <div id="hostingDatesList" class="flex flex-wrap gap-1.5 pt-1">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-gray-100 flex justify-end">
+        <button
+          type="button"
+          onclick="closeHostingScheduleModal()"
+          class="px-5 py-2.5 rounded-xl bg-gray-900 text-white text-xs font-semibold hover:bg-gray-800"
+        >
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     /**
      * =========================================================================
@@ -582,6 +656,11 @@
       signedInEmail: null,
       hostingMode: false,
       hostingSessionId: null,
+      hostingManualOverrideDate: null,
+      hostingSchedule: {
+        daysOfWeek: [],
+        dates: []
+      },
       simulatedDayOffset: 0,
       activeTab: 'today',
       selectedUpcomingOffset: 0,
@@ -683,6 +762,10 @@
         return {
           ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
           ...parsed,
+          hostingSchedule: {
+            daysOfWeek: Array.isArray(parsed.hostingSchedule?.daysOfWeek) ? parsed.hostingSchedule.daysOfWeek : [],
+            dates: Array.isArray(parsed.hostingSchedule?.dates) ? parsed.hostingSchedule.dates : []
+          },
           tasks: Array.isArray(parsed.tasks) ? parsed.tasks : JSON.parse(JSON.stringify(BASELINE_TASKS))
         };
       } catch (err) {
@@ -731,124 +814,124 @@
       const b = toKey.split('-').map(Number);
       const dtA = new Date(a[0], a[1] - 1, a[2], 12, 0, 0);
       const dtB = new Date(b[0], b[1] - 1, b[2], 12, 0, 0);
-      return Math.round((dtB - dtA) / (1000 * 60 * 60 * 24));
+    function isDateScheduledForHosting(dateObj, dateKey) {
+      const sched = appState.hostingSchedule || { daysOfWeek: [], dates: [] };
+      const dow = dateObj.getDay();
+      if (Array.isArray(sched.daysOfWeek) && sched.daysOfWeek.includes(dow)) return true;
+      if (Array.isArray(sched.dates) && sched.dates.includes(dateKey)) return true;
+      return false;
     }
 
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      const toastMsg = document.getElementById('toastMsg');
-      if (!toast || !toastMsg) return;
-      toastMsg.textContent = msg;
-      toast.classList.remove('opacity-0', 'translate-y-2');
-      toast.classList.add('opacity-100', 'translate-y-0');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => {
-        toast.classList.remove('opacity-100', 'translate-y-0');
-        toast.classList.add('opacity-0', 'translate-y-2');
-      }, 2200);
-    }
-
-    /**
-     * =========================================================================
-     * TASK CADENCE & STATUS HELPERS
-     * =========================================================================
-     */
-    function isIntervalCategory(cat) {
-      return ['routine_clean', 'laundry', 'special', 'maintenance', 'errands', 'yard'].includes(cat);
-    }
-
-    function isTaskCompletedToday(task, todayKey) {
-      if (task.category === 'hosting') {
-        return appState.hostingSessionId && task.hostingSessionCompleted === appState.hostingSessionId;
+    function isEffectiveHostingActive(now, todayKey) {
+      if (appState.hostingManualOverrideDate === todayKey) {
+        return !!appState.hostingMode;
       }
-      return task.lastCompletedDate === todayKey;
-    }
-
-    function isRoutineScheduledForDate(task, dateObj) {
-      if (task.scheduleType === 'weekly') {
-        const dow = dateObj.getDay();
-        return Array.isArray(task.daysOfWeek) && task.daysOfWeek.includes(dow);
+      if (isDateScheduledForHosting(now, todayKey)) {
+        return true;
       }
-      return true;
+      return !!appState.hostingMode;
     }
 
-    function isWeeklyAlreadyDoneThisCycle(task, todayKey) {
-      if (task.scheduleType !== 'weekly' || !task.lastCompletedDate) return false;
-      const daysSince = diffDaysBetweenKeys(task.lastCompletedDate, todayKey);
-      return daysSince >= 0 && daysSince < 4;
-    }
+    function toggleHostingMode() {
+      const now = getVirtualNow();
+      const todayKey = toDateKey(now);
+      const currentlyActive = isEffectiveHostingActive(now, todayKey);
+      const nextActive = !currentlyActive;
 
-    function getCategoryBadge(task) {
-      const map = {
-        routine: { label: 'Routine', cls: 'bg-slate-100 text-slate-700' },
-        hosting: { label: 'Hosting Prep', cls: 'bg-amber-100 text-amber-800' },
-        routine_clean: { label: 'Cleaning', cls: 'bg-emerald-50 text-emerald-700' },
-        laundry: { label: task.laundrySub ? `Laundry · ${escapeHtml(task.laundrySub)}` : 'Laundry', cls: 'bg-sky-50 text-sky-700' },
-        special: { label: 'Deep Clean', cls: 'bg-purple-50 text-purple-700' },
-        maintenance: { label: 'Maintenance', cls: 'bg-orange-50 text-orange-700' },
-        errands: { label: 'Errands', cls: 'bg-rose-50 text-rose-700' },
-        yard: { label: 'Yard', cls: 'bg-lime-50 text-lime-700' }
-      };
-      const cfg = map[task.category] || { label: 'Task', cls: 'bg-gray-100 text-gray-700' };
-      return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold ${cfg.cls}">${cfg.label}</span>`;
-    }
-
-    function getIntervalStatusBadge(task, todayKey, doneToday) {
-      if (doneToday) {
-        return `<span class="text-[11px] font-medium text-emerald-600">Next in ${task.intervalDays}d</span>`;
+      appState.hostingMode = nextActive;
+      appState.hostingManualOverrideDate = todayKey;
+      const actorName = getUserDisplayName();
+      const actorId = appState.signedInEmail || actorName;
+      if (nextActive) {
+        appState.hostingSessionId = appState.hostingSessionId || ('host_' + todayKey);
+        appState.recentActivity = { text: `${actorName} turned Hosting Mode ON`, byId: actorId, at: Date.now() };
+        showToast('Hosting Mode ON — Prep checklist active');
+      } else {
+        appState.hostingSessionId = null;
+        showToast('Hosting Mode OFF');
       }
-      if (!task.dueDate) return '';
-      const diff = diffDaysBetweenKeys(todayKey, task.dueDate);
-      if (diff < 0) {
-        return `<span class="text-[11px] font-semibold text-red-600">Overdue ${Math.abs(diff)}d</span>`;
-      }
-      if (diff === 0) {
-        return `<span class="text-[11px] font-semibold text-amber-600">Due Today</span>`;
-      }
-      if (diff === 1) {
-        return `<span class="text-[11px] font-medium text-gray-500">Tomorrow</span>`;
-      }
-      return `<span class="text-[11px] font-medium text-gray-400">In ${diff}d</span>`;
+      saveState();
     }
 
-    function getLastDoneText(task, todayKey) {
-      if (!task.lastCompletedDate) return 'Never logged';
-      const daysAgo = diffDaysBetweenKeys(task.lastCompletedDate, todayKey);
-      const who = task.completedBy ? ` (${task.completedBy})` : '';
-      if (daysAgo === 0) return `Last: Today${who}`;
-      if (daysAgo === 1) return `Last: Yesterday${who}`;
-      if (daysAgo > 1 && daysAgo <= 14) return `Last: ${daysAgo}d ago${who}`;
-      const parts = task.lastCompletedDate.split('-').map(Number);
-      const dt = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
-      const shortDate = dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      return `Last: ${shortDate}${who}`;
+    function openHostingScheduleModal() {
+      const modal = document.getElementById('hostingScheduleModal');
+      const dateInput = document.getElementById('hostingNewDateInput');
+      if (dateInput && !dateInput.value) {
+        dateInput.value = toDateKey(getVirtualNow());
+      }
+      renderHostingScheduleModalUI();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
     }
 
-    /**
-     * =========================================================================
-     * USER ACTIONS: COMPLETE, CLAIM, SNOOZE, HOSTING, PAUSE, NAVIGATION
-     * =========================================================================
-     */
-    function getUserDisplayName() {
-      return (appState.userName && appState.userName.trim()) ? appState.userName.trim() : 'User';
+    function closeHostingScheduleModal() {
+      const modal = document.getElementById('hostingScheduleModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
     }
 
-    function promptRenameActiveUser(e) {
-      if (e) e.stopPropagation();
-      const currentName = getUserDisplayName();
-      const nextName = window.prompt('Your display name (saved locally on this phone):', currentName);
-      if (nextName && nextName.trim()) {
-        appState.userName = nextName.trim();
-        showToast(`Updated display name to ${appState.userName}`);
-        saveState();
+    function toggleHostingRecurringDay(dayIdx) {
+      if (!appState.hostingSchedule) appState.hostingSchedule = { daysOfWeek: [], dates: [] };
+      const days = appState.hostingSchedule.daysOfWeek;
+      if (days.includes(dayIdx)) {
+        appState.hostingSchedule.daysOfWeek = days.filter(d => d !== dayIdx);
+      } else {
+        appState.hostingSchedule.daysOfWeek.push(dayIdx);
+      }
+      appState.hostingManualOverrideDate = null;
+      renderHostingScheduleModalUI();
+      saveState();
+    }
+
+    function addHostingSpecificDate() {
+      const input = document.getElementById('hostingNewDateInput');
+      const val = input && input.value ? input.value.trim() : '';
+      if (!val) return;
+      if (!appState.hostingSchedule) appState.hostingSchedule = { daysOfWeek: [], dates: [] };
+      if (!appState.hostingSchedule.dates.includes(val)) {
+        appState.hostingSchedule.dates.push(val);
+        appState.hostingSchedule.dates.sort();
+      }
+      appState.hostingManualOverrideDate = null;
+      renderHostingScheduleModalUI();
+      showToast(`Added hosting date ${val}`);
+      saveState();
+    }
+
+    function removeHostingSpecificDate(dateStr) {
+      if (!appState.hostingSchedule) return;
+      appState.hostingSchedule.dates = appState.hostingSchedule.dates.filter(d => d !== dateStr);
+      appState.hostingManualOverrideDate = null;
+      renderHostingScheduleModalUI();
+      saveState();
+    }
+
+    function renderHostingScheduleModalUI() {
+      const sched = appState.hostingSchedule || { daysOfWeek: [], dates: [] };
+      document.querySelectorAll('.host-day-pill').forEach(btn => {
+        const d = Number(btn.getAttribute('data-hday'));
+        const active = sched.daysOfWeek.includes(d);
+        btn.className = `host-day-pill py-2.5 rounded-xl border text-xs font-semibold transition-colors ${
+          active ? 'border-amber-500 bg-amber-500 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+        }`;
+      });
+
+      const listEl = document.getElementById('hostingDatesList');
+      if (!listEl) return;
+      if (!sched.dates.length) {
+        listEl.innerHTML = `<span class="text-[11px] text-gray-400">No specific dates added yet</span>`;
+      } else {
+        listEl.innerHTML = sched.dates.map(d => {
+          const parts = d.split('-').map(Number);
+          const dt = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
+          const label = dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+          return `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900">
+              ${label}
+              <button type="button" onclick="removeHostingSpecificDate('${d}')" class="text-amber-600 hover:text-amber-900 font-bold">&times;</button>
+            </span>
+          `;
+        }).join('');
       }
     }
 
@@ -1149,7 +1232,12 @@
      * =========================================================================
      */
     function getTodayBuckets(now, todayKey) {
-      const hostingTasks = appState.hostingMode
+      const hostingActive = isEffectiveHostingActive(now, todayKey);
+      if (hostingActive && !appState.hostingSessionId) {
+        appState.hostingSessionId = 'host_' + todayKey;
+      }
+
+      const hostingTasks = hostingActive
         ? appState.tasks.filter(t => !t.paused && (t.category === 'hosting' || t.includeInHosting))
         : [];
 
@@ -1174,6 +1262,7 @@
     }
 
     function renderTodayView(now, todayKey) {
+      const hostingActive = isEffectiveHostingActive(now, todayKey);
       const { hostingTasks, morningTasks, eveningTasks, dueIntervalTasks } = getTodayBuckets(now, todayKey);
       const allActive = [...hostingTasks, ...morningTasks, ...eveningTasks, ...dueIntervalTasks];
       const totalCount = allActive.length;
@@ -1203,7 +1292,7 @@
             ` : ''}
           </div>
 
-          ${appState.hostingMode ? renderCollapsibleBucket(
+          ${hostingActive ? renderCollapsibleBucket(
             'hosting',
             'Pre-Hosting Prep',
             'Company coming over — extra prep checklist',
@@ -1300,6 +1389,7 @@
         const key = toDateKey(dt);
         const items = getTasksForProjectedDate(dt, key, todayKey);
         const hasSpecial = items.some(x => x.kind === 'interval');
+        const isHostingDay = i === 0 ? isEffectiveHostingActive(now, todayKey) : isDateScheduledForHosting(dt, key);
         daysStrip.push({
           offset: i,
           dateObj: dt,
@@ -1307,7 +1397,8 @@
           label: i === 0 ? 'Today' : dayNames[dt.getDay()],
           dayNum: dt.getDate(),
           items,
-          hasSpecial
+          hasSpecial,
+          isHostingDay
         });
       }
 
@@ -1339,9 +1430,11 @@
                     <span class="text-[10px] font-semibold ${isSelected ? 'text-gray-300' : 'text-gray-400'}">${d.label}</span>
                     <span class="text-xs font-bold mt-0.5">${d.dayNum}</span>
                     <span class="w-1.5 h-1.5 rounded-full mt-1 ${
-                      d.hasSpecial
-                        ? (isSelected ? 'bg-emerald-400' : 'bg-emerald-500')
-                        : 'bg-transparent'
+                      d.isHostingDay
+                        ? 'bg-amber-400'
+                        : d.hasSpecial
+                          ? (isSelected ? 'bg-emerald-400' : 'bg-emerald-500')
+                          : 'bg-transparent'
                     }"></span>
                   </button>
                 `;
@@ -1377,43 +1470,31 @@
 
       const intervalItems = dayObj.items.filter(x => x.kind === 'interval').map(x => x.task);
       const routineItems = dayObj.items.filter(x => x.kind === 'routine').map(x => x.task);
+      const hostingPrepItems = dayObj.isHostingDay
+        ? appState.tasks.filter(t => !t.paused && (t.category === 'hosting' || t.includeInHosting))
+        : [];
 
       return `
         <div class="space-y-4">
           <div class="flex items-center justify-between px-1">
             <div>
-              <h2 class="text-sm font-bold text-gray-900">${dayObj.offset === 0 ? 'Today · ' : ''}${fullDateLabel}</h2>
-              <p class="text-[11px] text-gray-500 mt-0.5">${dayObj.items.length} scheduled task${dayObj.items.length === 1 ? '' : 's'}</p>
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-bold text-gray-900">${dayObj.offset === 0 ? 'Today · ' : ''}${fullDateLabel}</h2>
+                ${dayObj.isHostingDay ? `<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Hosting Day</span>` : ''}
+              </div>
+              <p class="text-[11px] text-gray-500 mt-0.5">${dayObj.items.length + hostingPrepItems.length} scheduled task${(dayObj.items.length + hostingPrepItems.length) === 1 ? '' : 's'}</p>
             </div>
           </div>
 
-          ${intervalItems.length > 0 ? `
+          ${hostingPrepItems.length > 0 ? `
             <div class="space-y-2">
-              <h3 class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 px-1">Scheduled Chores, Laundry & Upkeep</h3>
-              ${intervalItems.map(task => {
-                const doneToday = isTaskCompletedToday(task, todayKey);
-                return `
-                  <div class="bg-white rounded-2xl p-3.5 border border-gray-200/90 flex items-center justify-between gap-3">
-                    <div class="min-w-0 flex-1">
-                      <div class="text-sm font-semibold text-gray-900">${escapeHtml(task.name)}</div>
-                      <div class="flex items-center gap-1.5 flex-wrap mt-1">
-                        ${getCategoryBadge(task)}
-                        ${getIntervalStatusBadge(task, todayKey, doneToday)}
-                        <span class="text-[11px] text-gray-400">· Every ${task.intervalDays}d · ${getLastDoneText(task, todayKey)}</span>
-                      </div>
-                    </div>
-                    ${!doneToday ? `
-                      <button
-                        type="button"
-                        onclick="completeTaskEarly('${task.id}')"
-                        class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100 shrink-0"
-                      >
-                        ${dayObj.offset === 0 ? 'Complete' : 'Done Early'}
-                      </button>
-                    ` : `<span class="text-xs font-semibold text-emerald-600 px-2">Done</span>`}
-                  </div>
-                `;
-              }).join('')}
+              <h3 class="text-[11px] font-bold uppercase tracking-wider text-amber-700 px-1">Scheduled Hosting Prep</h3>
+              ${hostingPrepItems.map(task => `
+                <div class="bg-amber-50/60 rounded-2xl px-3.5 py-3 border border-amber-200/80 flex items-center justify-between gap-2">
+                  <div class="text-xs font-semibold text-amber-950">${escapeHtml(task.name)}</div>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800">Hosting</span>
+                </div>
+              `).join('')}
             </div>
           ` : ''}
 
@@ -2121,16 +2202,23 @@
       const hostingBar = document.getElementById('hostingBar');
       const hostingIconWrap = document.getElementById('hostingIconWrap');
       const hostingStatusText = document.getElementById('hostingStatusText');
+      const hostingScheduleChip = document.getElementById('hostingScheduleChip');
       const hostingSubtext = document.getElementById('hostingSubtext');
       const hostingToggleBtn = document.getElementById('hostingToggleBtn');
       const hostingToggleKnob = document.getElementById('hostingToggleKnob');
+      const hostingActive = isEffectiveHostingActive(now, todayKey);
+      const scheduledToday = isDateScheduledForHosting(now, todayKey);
 
-      if (appState.hostingMode) {
+      if (hostingScheduleChip) {
+        hostingScheduleChip.classList.toggle('hidden', !scheduledToday);
+      }
+
+      if (hostingActive) {
         hostingBar.className = 'mt-3 flex items-center justify-between px-3 py-2 rounded-xl border border-amber-300 bg-amber-50/90 transition-colors';
         hostingIconWrap.className = 'w-7 h-7 rounded-lg flex items-center justify-center bg-amber-200/80 text-amber-800';
         hostingStatusText.className = 'text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded bg-amber-500 text-white';
         hostingStatusText.textContent = 'ON';
-        hostingSubtext.textContent = 'Pre-Hosting Prep checklist active below';
+        hostingSubtext.textContent = scheduledToday ? 'Scheduled hosting day active' : 'Pre-Hosting Prep checklist active below';
         hostingToggleBtn.setAttribute('aria-checked', 'true');
         hostingToggleBtn.className = 'relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-amber-500 transition-colors duration-200 ease-in-out focus:outline-none';
         hostingToggleKnob.className = 'pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-5';
@@ -2139,7 +2227,7 @@
         hostingIconWrap.className = 'w-7 h-7 rounded-lg flex items-center justify-center bg-gray-100 text-gray-500';
         hostingStatusText.className = 'text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded bg-gray-200 text-gray-600';
         hostingStatusText.textContent = 'OFF';
-        hostingSubtext.textContent = 'Toggle on when company is coming over';
+        hostingSubtext.textContent = 'Toggle on or schedule hosting days';
         hostingToggleBtn.setAttribute('aria-checked', 'false');
         hostingToggleBtn.className = 'relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-gray-200 transition-colors duration-200 ease-in-out focus:outline-none';
         hostingToggleKnob.className = 'pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-0';
@@ -2322,6 +2410,8 @@
                 await setDoc(householdDocRef, {
                   hostingMode: !!targetState.hostingMode,
                   hostingSessionId: targetState.hostingSessionId || null,
+                  hostingManualOverrideDate: targetState.hostingManualOverrideDate || null,
+                  hostingSchedule: targetState.hostingSchedule || { daysOfWeek: [], dates: [] },
                   recentActivity: targetState.recentActivity || null,
                   tasksJson: JSON.stringify(targetState.tasks || []),
                   updatedAt: Date.now()
@@ -2356,6 +2446,15 @@
                 }
                 if ('hostingSessionId' in data) {
                   window.appState.hostingSessionId = data.hostingSessionId;
+                }
+                if ('hostingManualOverrideDate' in data) {
+                  window.appState.hostingManualOverrideDate = data.hostingManualOverrideDate;
+                }
+                if (data.hostingSchedule) {
+                  window.appState.hostingSchedule = {
+                    daysOfWeek: Array.isArray(data.hostingSchedule.daysOfWeek) ? data.hostingSchedule.daysOfWeek : [],
+                    dates: Array.isArray(data.hostingSchedule.dates) ? data.hostingSchedule.dates : []
+                  };
                 }
                 if (data.recentActivity) {
                   window.appState.recentActivity = data.recentActivity;
