@@ -509,6 +509,7 @@
     const DEFAULT_STATE = {
       activeUser: 'Partner A',
       signedInEmail: null,
+      customDisplayNames: {},
       hostingMode: false,
       hostingSessionId: null,
       simulatedDayOffset: 0,
@@ -765,17 +766,37 @@
      * USER ACTIONS: COMPLETE, CLAIM, SNOOZE, HOSTING, PAUSE, NAVIGATION
      * =========================================================================
      */
+    function getUserDisplayName(roleKey) {
+      if (appState.customDisplayNames && appState.customDisplayNames[roleKey]) {
+        return appState.customDisplayNames[roleKey];
+      }
+      return roleKey;
+    }
+
     function toggleActiveUser() {
       appState.activeUser = appState.activeUser === 'Partner A' ? 'Partner B' : 'Partner A';
-      showToast(`Switched to ${appState.activeUser}`);
+      showToast(`Switched to ${getUserDisplayName(appState.activeUser)}`);
       saveState();
+    }
+
+    function promptRenameActiveUser(e) {
+      if (e) e.stopPropagation();
+      const currentName = getUserDisplayName(appState.activeUser);
+      const nextName = window.prompt(`Display name for ${appState.activeUser} (saved locally on this device):`, currentName);
+      if (nextName && nextName.trim()) {
+        appState.customDisplayNames = appState.customDisplayNames || {};
+        appState.customDisplayNames[appState.activeUser] = nextName.trim();
+        showToast(`Updated display name to ${nextName.trim()}`);
+        saveState();
+      }
     }
 
     function toggleHostingMode() {
       appState.hostingMode = !appState.hostingMode;
+      const actorName = getUserDisplayName(appState.activeUser);
       if (appState.hostingMode) {
         appState.hostingSessionId = 'host_' + Date.now();
-        appState.recentActivity = { text: `${appState.activeUser} turned Hosting Mode ON`, by: appState.activeUser, at: Date.now() };
+        appState.recentActivity = { text: `${actorName} turned Hosting Mode ON`, by: appState.activeUser, at: Date.now() };
         showToast('Hosting Mode ON — Prep checklist active');
       } else {
         appState.hostingSessionId = null;
@@ -788,6 +809,7 @@
       const task = appState.tasks.find(t => t.id === taskId);
       if (!task) return;
       const todayKey = toDateKey(getVirtualNow());
+      const actorName = getUserDisplayName(appState.activeUser);
 
       if (task.category === 'hosting') {
         const isDone = appState.hostingSessionId && task.hostingSessionCompleted === appState.hostingSessionId;
@@ -795,7 +817,7 @@
         task.completedBy = isDone ? null : appState.activeUser;
         if (!isDone) {
           task.lastCompletedDate = todayKey;
-          appState.recentActivity = { text: `${appState.activeUser} completed "${task.name}"`, by: appState.activeUser, at: Date.now() };
+          appState.recentActivity = { text: `${actorName} completed "${task.name}"`, by: appState.activeUser, at: Date.now() };
         }
         saveState();
         return;
@@ -815,13 +837,13 @@
         task.lastCompletedDate = todayKey;
         task.completedBy = appState.activeUser;
         task.claimedBy = null;
-        appState.recentActivity = { text: `${appState.activeUser} completed "${task.name}"`, by: appState.activeUser, at: Date.now() };
+        appState.recentActivity = { text: `${actorName} completed "${task.name}"`, by: appState.activeUser, at: Date.now() };
 
         if (isIntervalCategory(task.category)) {
           task.prevDueDate = task.dueDate;
           task.dueDate = addDaysToKey(todayKey, Number(task.intervalDays) || 7);
         }
-        showToast(`Done by ${appState.activeUser}`);
+        showToast(`Done by ${actorName}`);
       }
       saveState();
     }
@@ -830,15 +852,17 @@
       if (e) e.stopPropagation();
       const task = appState.tasks.find(t => t.id === taskId);
       if (!task) return;
+      const actorName = getUserDisplayName(appState.activeUser);
 
       if (!task.claimedBy) {
         task.claimedBy = appState.activeUser;
-        appState.recentActivity = { text: `${appState.activeUser} claimed "${task.name}"`, by: appState.activeUser, at: Date.now() };
-        showToast(`${appState.activeUser} claimed "${task.name}"`);
+        appState.recentActivity = { text: `${actorName} claimed "${task.name}"`, by: appState.activeUser, at: Date.now() };
+        showToast(`${actorName} claimed "${task.name}"`);
       } else if (task.claimedBy === appState.activeUser) {
         task.claimedBy = appState.activeUser === 'Partner A' ? 'Partner B' : 'Partner A';
-        appState.recentActivity = { text: `${appState.activeUser} assigned "${task.name}" to ${task.claimedBy}`, by: appState.activeUser, at: Date.now() };
-        showToast(`Assigned to ${task.claimedBy}`);
+        const targetName = getUserDisplayName(task.claimedBy);
+        appState.recentActivity = { text: `${actorName} assigned "${task.name}" to ${targetName}`, by: appState.activeUser, at: Date.now() };
+        showToast(`Assigned to ${targetName}`);
       } else {
         task.claimedBy = null;
         showToast('Returned to shared pool');
@@ -889,15 +913,18 @@
      */
     function renderClaimButton(task, doneToday) {
       if (doneToday) {
+        const doneLabel = task.completedBy ? getUserDisplayName(task.completedBy)[0].toUpperCase() : '';
         return task.completedBy
-          ? `<span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg">✓ ${task.completedBy === 'Partner A' ? 'A' : (task.completedBy === 'Partner B' ? 'B' : task.completedBy[0])}</span>`
+          ? `<span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg">✓ ${doneLabel}</span>`
           : '';
       }
       if (task.claimedBy === 'Partner A') {
-        return `<button type="button" onclick="cycleClaim('${task.id}', event)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-100 text-indigo-700 border border-indigo-200 hover:bg-indigo-200 transition-colors">A</button>`;
+        const labelA = getUserDisplayName('Partner A')[0].toUpperCase();
+        return `<button type="button" onclick="cycleClaim('${task.id}', event)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-100 text-indigo-700 border border-indigo-200 hover:bg-indigo-200 transition-colors">${labelA}</button>`;
       }
       if (task.claimedBy === 'Partner B') {
-        return `<button type="button" onclick="cycleClaim('${task.id}', event)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-teal-100 text-teal-700 border border-teal-200 hover:bg-teal-200 transition-colors">B</button>`;
+        const labelB = getUserDisplayName('Partner B')[0].toUpperCase();
+        return `<button type="button" onclick="cycleClaim('${task.id}', event)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-teal-100 text-teal-700 border border-teal-200 hover:bg-teal-200 transition-colors">${labelB}</button>`;
       }
       return `<button type="button" onclick="cycleClaim('${task.id}', event)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-gray-100 text-gray-500 hover:bg-gray-200 transition-colors">Claim</button>`;
     }
@@ -1925,6 +1952,7 @@
       const userAvatar = document.getElementById('userAvatar');
       const userNameLabel = document.getElementById('userNameLabel');
       const isPartnerA = appState.activeUser === 'Partner A';
+      const displayLabel = getUserDisplayName(appState.activeUser);
       userBtn.className = `flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border transition-all active:scale-95 min-h-[38px] ${
         isPartnerA
           ? 'bg-indigo-50 border-indigo-200 text-indigo-800'
@@ -1933,9 +1961,8 @@
       userAvatar.className = `w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold text-white ${
         isPartnerA ? 'bg-indigo-600' : 'bg-teal-600'
       }`;
-      userAvatar.textContent = isPartnerA ? 'A' : 'B';
-      userNameLabel.textContent = appState.activeUser;
-
+      userAvatar.textContent = displayLabel.charAt(0).toUpperCase();
+      userNameLabel.textContent = displayLabel;
       const hostingBar = document.getElementById('hostingBar');
       const hostingIconWrap = document.getElementById('hostingIconWrap');
       const hostingStatusText = document.getElementById('hostingStatusText');
@@ -2101,6 +2128,15 @@
           authGate.classList.add('hidden');
           if (window.appState) {
             window.appState.signedInEmail = user.email || null;
+            // Automatically derive a clean default display label from the logged-in email prefix if not customized yet
+            if (user.email) {
+              const rawPrefix = user.email.split('@')[0].replace(/[._-]+/g, ' ').trim();
+              const formattedPrefix = rawPrefix.charAt(0).toUpperCase() + rawPrefix.slice(1, 14);
+              window.appState.customDisplayNames = window.appState.customDisplayNames || {};
+              if (!window.appState.customDisplayNames[window.appState.activeUser]) {
+                window.appState.customDisplayNames[window.appState.activeUser] = formattedPrefix;
+              }
+            }
           }
 
           const syncAdapter = {
@@ -2179,23 +2215,3 @@
   </script>
 </body>
 </html>
-```
-
-### Firebase Console Steps for Email/Password Setup
-1. **Enable Email/Password Auth:**
-   * In Firebase Console → **Build → Authentication → Sign-in method**, enable **Email/Password** (leave "Email link (passwordless)" off).
-   * Go to the **Users** tab and click **Add user** twice—once with your email/password and once with Megan's email/password. (Since there is no "Create Account" button in the app UI, nobody else can register!)
-2. **Firestore Security Rules:**
-   * Under **Build → Firestore Database → Rules**, use:
-   ```javascript
-   rules_version = '2';
-   service cloud.firestore {
-     match /databases/{database}/documents {
-       match /artifacts/{appId}/public/data/{document=**} {
-         allow read, write: if request.auth != null;
-       }
-     }
-   }
-   ```
-3. **Add Your Config & Deploy:**
-   * Paste your `firebaseConfig` object into `const manualFirebaseConfig = null;` near the bottom of `index.html`, push to GitHub Pages, sign in on each Pixel, and import your private JSON!
